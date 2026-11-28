@@ -1,0 +1,22 @@
+# FluentQuery
+
+Consultas fluentes em memória com semântica de SQL sobre coleções .NET.
+
+```csharp
+var resultado = funcionarios.AsQuery()
+    .Where(f => f.Departamento.Nome).EqualTo("TI")      // caminho null-safe: sem NullReferenceException
+    .And(f => f.Salario).Between(5000m, 9000m)
+    .OrderByDescending(f => f.Salario, NullOrdering.Last)
+    .Take(10);
+// SQL: SELECT * FROM funcionarios WHERE departamento.nome = 'TI' AND salario BETWEEN 5000 AND 9000
+//      ORDER BY salario DESC NULLS LAST FETCH FIRST 10 ROWS ONLY
+```
+
+Status: em desenvolvimento (Fase 0 de 7 concluída). Plano, decisões e progresso em `docs/`.
+
+## Build
+
+```bash
+dotnet build -warnaserror
+dotnet test
+```

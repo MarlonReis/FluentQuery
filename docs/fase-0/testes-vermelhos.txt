@@ -1,0 +1,7 @@
+  Failed FluentQuery.Tests.AggregationTests.Sum_OverflowThrows_InsteadOfWrapping [21 ms]
+  Failed FluentQuery.Tests.JoinTests.CrossJoin_EnumeratesRightSideOnce [2 ms]
+  Failed FluentQuery.Tests.SetAndGroupTests.GroupedQuery_OrderByReplaces_ThenByAppends [53 ms]
+  Failed FluentQuery.Tests.JoinTests.Join_EvaluatesKeySelectorOncePerRow [6 ms]
+  Failed FluentQuery.Tests.SetAndGroupTests.GroupedQuery_TakeThenSkip_FollowsCallOrder [1 ms]
+  Failed FluentQuery.Tests.JoinTests.Join_CompositeKeyWithNull_NeverMatches [12 ms]
+Failed!  - Failed:     6, Passed:    92, Skipped:     0, Total:    98, Duration: 345 ms - FluentQuery.Tests.dll (net8.0)

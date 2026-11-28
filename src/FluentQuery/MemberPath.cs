@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace FluentQuery;
 
@@ -16,6 +17,10 @@ namespace FluentQuery;
 /// variável, testa se é nulo e, se for, retorna <see cref="Maybe{T}.None"/> imediatamente.
 /// <c>e.A.B.C</c> vira, em pseudocódigo:
 /// <c>t0 = e; if (t0 == null) return None; t1 = t0.A; if (t1 == null) return None; t2 = t1.B; if (t2 == null) return None; return Some(t2.C);</c>
+/// </para>
+/// <para>
+/// Métodos de extensão chamados sobre um valor nulo (<c>e.Itens.Any()</c> com <c>Itens</c> nulo) também
+/// resultam em ausente.
 /// </para>
 /// <para>
 /// Lambdas aninhadas (<c>e.Itens.Any(i =&gt; ...)</c>), o lado direito de <c>&amp;&amp;</c>, <c>||</c>, <c>??</c>
@@ -74,6 +79,20 @@ internal static class MemberPath
         {
             if (node.Object is null)
             {
+                // Método de extensão (e.Itens.Any()): o "this" nulo também torna o valor ausente,
+                // como se fosse um método de instância. Métodos estáticos comuns não são afetados.
+                if (node.Method.IsDefined(typeof(ExtensionAttribute), inherit: false) && node.Arguments.Count > 0)
+                {
+                    var arguments = new Expression[node.Arguments.Count];
+                    arguments[0] = Checked(Visit(node.Arguments[0]));
+                    for (var i = 1; i < arguments.Length; i++)
+                    {
+                        arguments[i] = Visit(node.Arguments[i]);
+                    }
+
+                    return node.Update(null, arguments);
+                }
+
                 return node.Update(null, Visit(node.Arguments));
             }
 

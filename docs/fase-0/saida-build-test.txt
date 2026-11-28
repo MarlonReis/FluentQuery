@@ -1,0 +1,6 @@
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.00
+Passed!  - Failed:     0, Passed:    98, Skipped:     0, Total:    98, Duration: 217 ms - FluentQuery.Tests.dll (net8.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

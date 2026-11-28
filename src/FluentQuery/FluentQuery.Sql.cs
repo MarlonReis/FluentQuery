@@ -183,8 +183,9 @@ public sealed partial class Query<T>
 
     private static TNumber Total<TNumber>(IEnumerable<TNumber> numbers) where TNumber : struct, INumber<TNumber>
     {
+        // checked: estouro lança OverflowException (como o SQL), em vez de dar a volta em silêncio.
         var total = TNumber.Zero;
-        foreach (var n in numbers) total += n;
+        foreach (var n in numbers) total = checked(total + n);
         return total;
     }
 
@@ -195,7 +196,7 @@ public sealed partial class Query<T>
 
         foreach (var n in numbers)
         {
-            total += n;
+            total = checked(total + n);
             count++;
         }
 
@@ -249,7 +250,7 @@ public sealed partial class Query<T>
         ArgumentNullException.ThrowIfNull(leftKey);
         ArgumentNullException.ThrowIfNull(rightKey);
         ArgumentNullException.ThrowIfNull(result);
-        return new(AsEnumerable().Join(other, leftKey, rightKey, result));
+        return new(InnerJoinCore(other, leftKey, rightKey, result));
     }
 
     /// <summary>LEFT JOIN: itens sem correspondência chegam com o lado direito nulo.</summary>
@@ -301,30 +302,57 @@ public sealed partial class Query<T>
     {
         ArgumentNullException.ThrowIfNull(other);
         ArgumentNullException.ThrowIfNull(result);
-        return new(AsEnumerable().SelectMany(_ => other, result));
+        return new(CrossJoinCore(other, result));
+    }
+
+    private IEnumerable<TResult> CrossJoinCore<TOther, TResult>(IEnumerable<TOther> other, Func<T, TOther, TResult> result)
+    {
+        // O lado direito é lido uma única vez (pode ser uma sequência que só enumera uma vez ou cara de recalcular).
+        var rights = other.ToList();
+
+        foreach (var left in AsEnumerable())
+        {
+            foreach (var right in rights)
+            {
+                yield return result(left, right);
+            }
+        }
+    }
+
+    private IEnumerable<TResult> InnerJoinCore<TOther, TKey, TResult>(
+        IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey,
+        Func<T, TOther, TResult> result)
+    {
+        var index = JoinIndex<TOther, TKey>.Build(other, rightKey);
+
+        foreach (var left in AsEnumerable())
+        {
+            foreach (var right in index.Matches(leftKey(left)))
+            {
+                yield return result(left, right.Item);
+            }
+        }
     }
 
     private IEnumerable<TResult> LeftJoinCore<TOther, TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey,
         Func<T, TOther?, TResult> result)
     {
-        var lookup = other.Where(o => rightKey(o) is not null).ToLookup(rightKey);
+        var index = JoinIndex<TOther, TKey>.Build(other, rightKey);
 
         foreach (var left in AsEnumerable())
         {
-            var key = leftKey(left);
             var matched = false;
-
-            if (key is not null)
+            foreach (var right in index.Matches(leftKey(left)))
             {
-                foreach (var right in lookup[key])
-                {
-                    matched = true;
-                    yield return result(left, right);
-                }
+                matched = true;
+                yield return result(left, right.Item);
             }
 
-            if (!matched) yield return result(left, default);
+            if (!matched)
+            {
+                yield return result(left, default);
+            }
         }
     }
 
@@ -332,23 +360,21 @@ public sealed partial class Query<T>
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey,
         Func<T?, TOther, TResult> result)
     {
-        var lookup = AsEnumerable().Where(l => leftKey(l) is not null).ToLookup(leftKey);
+        var index = JoinIndex<T, TKey>.Build(AsEnumerable(), leftKey);
 
         foreach (var right in other)
         {
-            var key = rightKey(right);
             var matched = false;
-
-            if (key is not null)
+            foreach (var left in index.Matches(rightKey(right)))
             {
-                foreach (var left in lookup[key])
-                {
-                    matched = true;
-                    yield return result(left, right);
-                }
+                matched = true;
+                yield return result(left.Item, right);
             }
 
-            if (!matched) yield return result(default, right);
+            if (!matched)
+            {
+                yield return result(default, right);
+            }
         }
     }
 
@@ -356,35 +382,31 @@ public sealed partial class Query<T>
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey,
         Func<T?, TOther?, TResult> result)
     {
-        var rights = other
-            .Select((item, index) => (Item: item, Index: index, Key: rightKey(item)))
-            .ToList();
-
-        var lookup = rights.Where(r => r.Key is not null).ToLookup(r => r.Key);
-        var matchedRights = new HashSet<int>();
+        var index = JoinIndex<TOther, TKey>.Build(other, rightKey);
+        var matchedRights = new bool[index.Count];
 
         foreach (var left in AsEnumerable())
         {
-            var key = leftKey(left);
             var matched = false;
-
-            if (key is not null)
+            foreach (var right in index.Matches(leftKey(left)))
             {
-                foreach (var right in lookup[key])
-                {
-                    matched = true;
-                    matchedRights.Add(right.Index);
-                    yield return result(left, right.Item);
-                }
+                matched = true;
+                matchedRights[right.Index] = true;
+                yield return result(left, right.Item);
             }
 
-            if (!matched) yield return result(left, default);
+            if (!matched)
+            {
+                yield return result(left, default);
+            }
         }
 
-        foreach (var right in rights)
+        for (var i = 0; i < index.Count; i++)
         {
-            if (!matchedRights.Contains(right.Index))
-                yield return result(default, right.Item);
+            if (!matchedRights[i])
+            {
+                yield return result(default, index[i]);
+            }
         }
     }
 
@@ -660,7 +682,7 @@ public sealed class GroupedQuery<TKey, T> : IEnumerable<IGrouping<TKey, T>>
     private readonly int? _take;
 
     internal GroupedQuery(IEnumerable<IGrouping<TKey, T>> groups)
-        : this(groups, Array.Empty<Comparison<IGrouping<TKey, T>>>(), 0, null)
+        : this(groups, [], 0, null)
     {
     }
 
@@ -676,44 +698,103 @@ public sealed class GroupedQuery<TKey, T> : IEnumerable<IGrouping<TKey, T>>
         _take = take;
     }
 
+    private bool HasPaging => _skip > 0 || _take is not null;
+
     /// <summary>HAVING: filtra os grupos. Ex.: .Having(g => g.Count() > 1).</summary>
+    /// <param name="predicate">Condição sobre o grupo.</param>
+    /// <returns>Nova consulta agrupada.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="predicate"/> é nulo.</exception>
     public GroupedQuery<TKey, T> Having(Func<IGrouping<TKey, T>, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        return new(_groups.Where(predicate), _orderings, _skip, _take);
+        var source = HasPaging ? Subquery() : this;
+        return new(source._groups.Where(predicate), source._orderings, 0, null);
     }
 
-    /// <summary>ORDER BY sobre o grupo (por exemplo, .OrderByDescending(g => g.Count())). Acumula.</summary>
+    /// <summary>ORDER BY sobre o grupo, ASC. Substitui a ordenação anterior; use <c>ThenBy</c> para acumular.</summary>
+    /// <typeparam name="TOrder">Tipo da chave de ordenação.</typeparam>
+    /// <param name="selector">Chave (por exemplo, <c>g =&gt; g.Count()</c>).</param>
+    /// <returns>Nova consulta agrupada.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="selector"/> é nulo.</exception>
     public GroupedQuery<TKey, T> OrderBy<TOrder>(Func<IGrouping<TKey, T>, TOrder> selector)
-        => AddOrdering(selector, descending: false);
+        => AddOrdering(selector, descending: false, reset: true);
 
+    /// <summary>ORDER BY sobre o grupo, DESC. Substitui a ordenação anterior.</summary>
+    /// <typeparam name="TOrder">Tipo da chave de ordenação.</typeparam>
+    /// <param name="selector">Chave.</param>
+    /// <returns>Nova consulta agrupada.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="selector"/> é nulo.</exception>
     public GroupedQuery<TKey, T> OrderByDescending<TOrder>(Func<IGrouping<TKey, T>, TOrder> selector)
-        => AddOrdering(selector, descending: true);
+        => AddOrdering(selector, descending: true, reset: true);
 
-    public GroupedQuery<TKey, T> Skip(int count) => new(_groups, _orderings, count, _take);
+    /// <summary>Critério adicional de ORDER BY, ASC.</summary>
+    /// <typeparam name="TOrder">Tipo da chave de ordenação.</typeparam>
+    /// <param name="selector">Chave.</param>
+    /// <returns>Nova consulta agrupada.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="selector"/> é nulo.</exception>
+    public GroupedQuery<TKey, T> ThenBy<TOrder>(Func<IGrouping<TKey, T>, TOrder> selector)
+        => AddOrdering(selector, descending: false, reset: false);
 
-    public GroupedQuery<TKey, T> Take(int count) => new(_groups, _orderings, _skip, count);
+    /// <summary>Critério adicional de ORDER BY, DESC.</summary>
+    /// <typeparam name="TOrder">Tipo da chave de ordenação.</typeparam>
+    /// <param name="selector">Chave.</param>
+    /// <returns>Nova consulta agrupada.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="selector"/> é nulo.</exception>
+    public GroupedQuery<TKey, T> ThenByDescending<TOrder>(Func<IGrouping<TKey, T>, TOrder> selector)
+        => AddOrdering(selector, descending: true, reset: false);
+
+    /// <summary>OFFSET n sobre os grupos (na ordem em que as chamadas são feitas, como no LINQ).</summary>
+    /// <param name="count">Quantidade (≥ 0).</param>
+    /// <returns>Nova consulta agrupada.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="count"/> é negativo.</exception>
+    public GroupedQuery<TKey, T> Skip(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        var source = _take is null ? this : Subquery();
+        return new(source._groups, source._orderings, source._skip + count, null);
+    }
+
+    /// <summary>FETCH FIRST n sobre os grupos.</summary>
+    /// <param name="count">Quantidade máxima (≥ 0).</param>
+    /// <returns>Nova consulta agrupada.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="count"/> é negativo.</exception>
+    public GroupedQuery<TKey, T> Take(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        return new(_groups, _orderings, _skip, _take is { } current ? Math.Min(current, count) : count);
+    }
 
     /// <summary>
     /// SELECT sobre os grupos. Use as funções do LINQ para agregar:
     /// .Select(g => new { g.Key, Total = g.Sum(x => x.Valor), Qtde = g.Count() }).
     /// Devolve uma Query&lt;TResult&gt;, que pode continuar com Where, OrderBy, Take etc.
     /// </summary>
+    /// <typeparam name="TResult">Tipo projetado.</typeparam>
+    /// <param name="projection">Projeção do grupo.</param>
+    /// <returns>Consulta sobre os valores projetados.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="projection"/> é nulo.</exception>
     public Query<TResult> Select<TResult>(Func<IGrouping<TKey, T>, TResult> projection)
     {
         ArgumentNullException.ThrowIfNull(projection);
         return new Query<TResult>(Execute().Select(projection));
     }
 
+    /// <summary>Executa e materializa os grupos.</summary>
+    /// <returns>Lista somente leitura com os grupos.</returns>
     public IReadOnlyList<IGrouping<TKey, T>> ToList() => Execute().ToList();
 
+    /// <summary>Quantidade de grupos.</summary>
+    /// <returns>Número de grupos depois de HAVING e paginação.</returns>
     public int Count() => Execute().Count();
 
+    /// <inheritdoc/>
     public IEnumerator<IGrouping<TKey, T>> GetEnumerator() => Execute().GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    private GroupedQuery<TKey, T> AddOrdering<TOrder>(Func<IGrouping<TKey, T>, TOrder> selector, bool descending)
+    private GroupedQuery<TKey, T> Subquery() => new(Execute(), [], 0, null);
+
+    private GroupedQuery<TKey, T> AddOrdering<TOrder>(Func<IGrouping<TKey, T>, TOrder> selector, bool descending, bool reset)
     {
         ArgumentNullException.ThrowIfNull(selector);
 
@@ -721,7 +802,9 @@ public sealed class GroupedQuery<TKey, T> : IEnumerable<IGrouping<TKey, T>>
             ? (a, b) => Comparers<TOrder>.Default.Compare(selector(b), selector(a))
             : (a, b) => Comparers<TOrder>.Default.Compare(selector(a), selector(b));
 
-        return new(_groups, _orderings.Append(comparison).ToArray(), _skip, _take);
+        var source = HasPaging ? Subquery() : this;
+        IReadOnlyList<Comparison<IGrouping<TKey, T>>> orderings = reset ? [comparison] : [.. source._orderings, comparison];
+        return new(source._groups, orderings, 0, null);
     }
 
     private IEnumerable<IGrouping<TKey, T>> Execute()
@@ -853,13 +936,13 @@ public static partial class Query
 public static class BoolConditionExtensions
 {
     /// <summary>Aceita uma expressão booleana: Where(e => e.Idade > 18).IsTrue().</summary>
-    public static Query<T> IsTrue<T>(this Condition<T, bool> condition)
+    public static Query<T> IsTrue<T>(this ICondition<T, bool> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
         return condition.Satisfies(v => v);
     }
 
-    public static Query<T> IsFalse<T>(this Condition<T, bool> condition)
+    public static Query<T> IsFalse<T>(this ICondition<T, bool> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
         return condition.Satisfies(v => !v);
@@ -873,7 +956,7 @@ public static class TextConditionExtensions
 
     /// <summary>Expressão regular (REGEXP).</summary>
     public static Query<T> Matches<T>(
-        this Condition<T, string> condition,
+        this ICondition<T, string?> condition,
         string pattern,
         RegexOptions options = RegexOptions.None)
     {
@@ -881,49 +964,49 @@ public static class TextConditionExtensions
         ArgumentNullException.ThrowIfNull(pattern);
 
         var regex = new Regex(pattern, options | RegexOptions.CultureInvariant, RegexTimeout);
-        return condition.Satisfies(regex.IsMatch);
+        return condition.Satisfies(v => regex.IsMatch(v!));
     }
 
-    public static Query<T> IsEmpty<T>(this Condition<T, string> condition)
+    public static Query<T> IsEmpty<T>(this ICondition<T, string?> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
-        return condition.Satisfies(v => v.Length == 0);
+        return condition.Satisfies(v => v!.Length == 0);
     }
 
-    public static Query<T> LengthBetween<T>(this Condition<T, string> condition, int min, int max)
+    public static Query<T> LengthBetween<T>(this ICondition<T, string?> condition, int min, int max)
     {
         ArgumentNullException.ThrowIfNull(condition);
-        return condition.Satisfies(v => v.Length >= min && v.Length <= max);
+        return condition.Satisfies(v => v!.Length >= min && v.Length <= max);
     }
 }
 
 public static class DateConditionExtensions
 {
-    public static Query<T> InYear<T>(this Condition<T, DateTime> condition, int year)
+    public static Query<T> InYear<T>(this ICondition<T, DateTime> condition, int year)
     {
         ArgumentNullException.ThrowIfNull(condition);
         return condition.Satisfies(d => d.Year == year);
     }
 
-    public static Query<T> InMonth<T>(this Condition<T, DateTime> condition, int year, int month)
+    public static Query<T> InMonth<T>(this ICondition<T, DateTime> condition, int year, int month)
     {
         ArgumentNullException.ThrowIfNull(condition);
         return condition.Satisfies(d => d.Year == year && d.Month == month);
     }
 
-    public static Query<T> OnDate<T>(this Condition<T, DateTime> condition, DateTime date)
+    public static Query<T> OnDate<T>(this ICondition<T, DateTime> condition, DateTime date)
     {
         ArgumentNullException.ThrowIfNull(condition);
         return condition.Satisfies(d => d.Date == date.Date);
     }
 
-    public static Query<T> InThePast<T>(this Condition<T, DateTime> condition)
+    public static Query<T> InThePast<T>(this ICondition<T, DateTime> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
         return condition.Satisfies(d => d < DateTime.Now);
     }
 
-    public static Query<T> InTheFuture<T>(this Condition<T, DateTime> condition)
+    public static Query<T> InTheFuture<T>(this ICondition<T, DateTime> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
         return condition.Satisfies(d => d > DateTime.Now);

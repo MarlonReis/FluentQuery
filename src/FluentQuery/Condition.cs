@@ -17,7 +17,7 @@ namespace FluentQuery;
 /// <typeparam name="T">Tipo das linhas.</typeparam>
 /// <typeparam name="TProp">Tipo da coluna.</typeparam>
 [DebuggerDisplay("Condition<{typeof(T).Name,nq}, {typeof(TProp).Name,nq}> (negada: {_negated})")]
-public sealed class Condition<T, TProp>
+public sealed class Condition<T, TProp> : ICondition<T, TProp>
 {
     private readonly Query<T> _query;
     private readonly LogicalOperator _op;
