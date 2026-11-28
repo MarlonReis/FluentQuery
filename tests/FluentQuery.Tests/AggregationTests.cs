@@ -13,7 +13,11 @@ public class AggregationTests
     {
         Assert.Equal(27000m, Q.Sum(f => f.Salario));
         Assert.Equal(146, Q.Sum(f => f.Idade));
-        Assert.Equal(0m, Q.Where(f => f.Id).EqualTo(99).Sum(f => f.Salario));
+        Assert.Null(Q.Where(f => f.Id).EqualTo(99).Sum(f => f.Salario));            // SUM de conjunto vazio é NULL
+        Assert.Null(Q.Where(f => f.Id).EqualTo(99).Sum(f => f.Idade));
+        Assert.Equal(0m, Q.Where(f => f.Id).EqualTo(99).SumOrZero(f => f.Salario));
+        Assert.Equal(0, Q.Where(f => f.Id).EqualTo(99).SumOrZero(f => f.Idade));
+        Assert.Equal(27000m, Q.SumOrZero(f => f.Salario));
     }
 
     [Fact]

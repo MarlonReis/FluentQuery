@@ -7,10 +7,20 @@ namespace FluentQuery;
 /// <summary>Agregações prontas do SQL, para usar com <c>Query&lt;T&gt;.Aggregate</c> ou como base de novas agregações.</summary>
 public static class Aggregators
 {
-    /// <summary><c>SUM</c>: zero para conjunto vazio (ver ADR sobre <c>SUM</c> de conjunto vazio). Estouro lança <see cref="System.OverflowException"/>.</summary>
+    /// <summary>
+    /// <c>SUM</c>: <see langword="null"/> para conjunto vazio (ou só de nulos), como no SQL. Estouro lança
+    /// <see cref="System.OverflowException"/>. Para zero no conjunto vazio, use <see cref="SumOrZero{TNumber}"/>.
+    /// </summary>
     /// <typeparam name="TNumber">Tipo numérico.</typeparam>
     /// <returns>O agregador.</returns>
-    public static IAggregator<TNumber, TNumber> Sum<TNumber>() where TNumber : INumber<TNumber> => SumAggregator<TNumber>.Instance;
+    public static IAggregator<TNumber, TNumber?> Sum<TNumber>() where TNumber : struct, INumber<TNumber> => SumAggregator<TNumber>.Instance;
+
+    /// <summary>
+    /// <c>COALESCE(SUM(coluna), 0)</c>: zero para conjunto vazio. Estouro lança <see cref="System.OverflowException"/>.
+    /// </summary>
+    /// <typeparam name="TNumber">Tipo numérico.</typeparam>
+    /// <returns>O agregador.</returns>
+    public static IAggregator<TNumber, TNumber> SumOrZero<TNumber>() where TNumber : INumber<TNumber> => SumOrZeroAggregator<TNumber>.Instance;
 
     /// <summary><c>AVG</c> no tipo da coluna (divisão inteira para inteiros, como no T-SQL); <see langword="null"/> para conjunto vazio.</summary>
     /// <typeparam name="TNumber">Tipo numérico.</typeparam>

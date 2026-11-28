@@ -6,9 +6,7 @@ namespace FluentQuery.Internal.Predicates;
 /// <summary><c>( ... )</c>: grupo explícito.</summary>
 internal sealed class GroupPredicate<T>(IPredicate<T> inner) : IPredicate<T>
 {
-    public IPredicate<T> Inner { get; } = inner;
+    public SqlBool Evaluate(T row) => inner.Evaluate(row);
 
-    public bool Evaluate(T row) => Inner.Evaluate(row);
-
-    public string Describe() => $"({Inner.Describe()})";
+    public string Describe() => $"({inner.Describe()})";
 }

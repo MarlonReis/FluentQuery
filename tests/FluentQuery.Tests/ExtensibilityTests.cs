@@ -153,10 +153,10 @@ public class ExtensibilityTests
             .Take(10);
 
         Assert.Equal(
-            "SELECT * FROM Funcionario WHERE Departamento.Nome = 'TI' AND Salario BETWEEN 5000 AND 9000 OR (Nome LIKE 'A%' AND Idade IS NOT NULL) AND NOT (Idade IN (1, 2)) ORDER BY Salario DESC NULLS LAST, Id ASC OFFSET 1 ROWS FETCH FIRST 10 ROWS ONLY",
+            "SELECT * FROM Funcionario WHERE Departamento.Nome = 'TI' AND Salario BETWEEN 5000 AND 9000 OR (Nome LIKE 'A%' AND Idade IS NOT NULL) AND NOT (Idade IN (1, 2)) ORDER BY Salario DESC NULLS LAST, Id ASC NULLS LAST OFFSET 1 ROWS FETCH FIRST 10 ROWS ONLY",
             q.ToString());
 
-        Assert.Equal("SELECT * FROM Funcionario WHERE Nome = NULL (nunca verdadeiro)", Q.Where(f => f.Nome).EqualTo(null).ToString());
+        Assert.Equal("SELECT * FROM Funcionario WHERE Nome = NULL", Q.Where(f => f.Nome).EqualTo(null).ToString());
         Assert.StartsWith("SELECT * FROM (SELECT SELECT * FROM Funcionario", Q.Select(f => f).ToString(), StringComparison.Ordinal);
     }
 

@@ -38,7 +38,7 @@ internal sealed record QueryState<T>(
 
         if (Predicate is { } predicate)
         {
-            rows = rows.Where(predicate.Evaluate);
+            rows = rows.Where(row => predicate.Evaluate(row).IsTrue);
         }
 
         rows = ApplyOrdering(rows);

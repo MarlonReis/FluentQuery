@@ -4,6 +4,24 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Fase 2: lógica de três valores e NULL
+
+#### Adicionado
+- `SqlBool` (`True`/`False`/`Unknown`) com os operadores `&`, `|`, `!` e curto-circuito (ADR 0006).
+- `NullOrdering.SqlServer` (nulos como o menor valor, como no SQL Server, SQLite e MySQL) (ADR 0007).
+- `Query<T>.SumOrZero` e `Aggregators.SumOrZero<TNumber>()`, equivalentes a `COALESCE(SUM(x), 0)` (ADR 0008).
+- Projeto `tests/FluentQuery.ParityTests`: 70 casos que comparam `WHERE`, `ORDER BY` e agregações com o SQLite.
+- `docs/semantica-null.md`.
+
+#### Alterado
+- **Quebra:** os predicados usam lógica de três valores. `NOT (...)` sobre coluna nula agora exclui a linha
+  (antes incluía). Também `IN` com `NULL` na lista e `BETWEEN` com limite nulo seguem o SQL (ADR 0006).
+- **Quebra:** `AND` tem precedência sobre `OR`: `Where(a).Or(b).And(c)` = `a OR (b AND c)` (antes `(a OR b) AND c`) (ADR 0006).
+- **Quebra:** `NullOrdering.Default` passa a pôr os nulos por último no crescente e primeiro no decrescente
+  (PostgreSQL/Oracle). Use `NullOrdering.SqlServer` para o comportamento anterior (ADR 0007).
+- **Quebra:** `Sum` devolve `TNumber?` (`null` para conjunto vazio); `Aggregators.Sum<TNumber>()` exige `struct` (ADR 0008).
+- `ToString()` escreve `NULLS FIRST`/`NULLS LAST` em toda ordenação e `col = NULL` sem o comentário "(nunca verdadeiro)".
+
 ### Fase 1: arquitetura e SOLID
 
 #### Adicionado

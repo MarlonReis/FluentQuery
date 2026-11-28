@@ -3,10 +3,18 @@ using System.Collections.Generic;
 
 namespace FluentQuery.Internal.Predicates;
 
-/// <summary><c>a OR b</c>.</summary>
+/// <summary><c>a OR b</c> (três valores; TRUE em qualquer lado decide sem avaliar o outro).</summary>
 internal sealed class OrPredicate<T>(IPredicate<T> left, IPredicate<T> right) : IPredicate<T>
 {
-    public bool Evaluate(T row) => left.Evaluate(row) || right.Evaluate(row);
+    public IPredicate<T> Left { get; } = left;
 
-    public string Describe() => $"{left.Describe()} OR {right.Describe()}";
+    public IPredicate<T> Right { get; } = right;
+
+    public SqlBool Evaluate(T row)
+    {
+        var first = Left.Evaluate(row);
+        return first.IsTrue ? first : first | Right.Evaluate(row);
+    }
+
+    public string Describe() => $"{Left.Describe()} OR {Right.Describe()}";
 }

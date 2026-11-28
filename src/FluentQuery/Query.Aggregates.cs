@@ -51,21 +51,37 @@ public sealed partial class Query<T>
         return accumulator.Result;
     }
 
-    /// <summary>SUM(col). Devolve zero quando não há valores.</summary>
+    /// <summary>SUM(col). Devolve <see langword="null"/> quando não há valores (conjunto vazio ou só nulos), como no SQL.</summary>
     /// <typeparam name="TNumber">Tipo numérico.</typeparam>
     /// <param name="column">Coluna.</param>
-    /// <returns>A soma.</returns>
+    /// <returns>A soma, ou <see langword="null"/>.</returns>
     /// <exception cref="OverflowException">Quando a soma estoura o tipo.</exception>
-    public TNumber Sum<TNumber>(Expression<Func<T, TNumber>> column) where TNumber : struct, INumber<TNumber>
+    public TNumber? Sum<TNumber>(Expression<Func<T, TNumber>> column) where TNumber : struct, INumber<TNumber>
         => Aggregate(column, Aggregators.Sum<TNumber>());
 
-    /// <summary>SUM(col) para colunas anuláveis. Devolve zero quando não há valores.</summary>
+    /// <summary>SUM(col) para colunas anuláveis. Devolve <see langword="null"/> quando não há valores.</summary>
     /// <typeparam name="TNumber">Tipo numérico.</typeparam>
     /// <param name="column">Coluna.</param>
-    /// <returns>A soma.</returns>
+    /// <returns>A soma, ou <see langword="null"/>.</returns>
     /// <exception cref="OverflowException">Quando a soma estoura o tipo.</exception>
-    public TNumber Sum<TNumber>(Expression<Func<T, TNumber?>> column) where TNumber : struct, INumber<TNumber>
-        => Aggregate(column, new NullableAdapter<TNumber, TNumber>(Aggregators.Sum<TNumber>()));
+    public TNumber? Sum<TNumber>(Expression<Func<T, TNumber?>> column) where TNumber : struct, INumber<TNumber>
+        => Aggregate(column, new NullableAdapter<TNumber, TNumber?>(Aggregators.Sum<TNumber>()));
+
+    /// <summary><c>COALESCE(SUM(col), 0)</c>: devolve zero quando não há valores.</summary>
+    /// <typeparam name="TNumber">Tipo numérico.</typeparam>
+    /// <param name="column">Coluna.</param>
+    /// <returns>A soma, ou zero.</returns>
+    /// <exception cref="OverflowException">Quando a soma estoura o tipo.</exception>
+    public TNumber SumOrZero<TNumber>(Expression<Func<T, TNumber>> column) where TNumber : struct, INumber<TNumber>
+        => Aggregate(column, Aggregators.SumOrZero<TNumber>());
+
+    /// <summary><c>COALESCE(SUM(col), 0)</c> para colunas anuláveis.</summary>
+    /// <typeparam name="TNumber">Tipo numérico.</typeparam>
+    /// <param name="column">Coluna.</param>
+    /// <returns>A soma, ou zero.</returns>
+    /// <exception cref="OverflowException">Quando a soma estoura o tipo.</exception>
+    public TNumber SumOrZero<TNumber>(Expression<Func<T, TNumber?>> column) where TNumber : struct, INumber<TNumber>
+        => Aggregate(column, new NullableAdapter<TNumber, TNumber>(Aggregators.SumOrZero<TNumber>()));
 
     /// <summary>
     /// AVG(col) no mesmo tipo da coluna (decimal e double mantêm a precisão; em inteiros a divisão é

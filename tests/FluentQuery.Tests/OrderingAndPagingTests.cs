@@ -11,10 +11,18 @@ public class OrderingAndPagingTests
     private static int[] Ids(Query<Funcionario> q) => [.. q.Select(f => f.Id)];
 
     [Fact]
-    public void OrderBy_Default_PutsNullsFirstAscending_AndLastDescending()
+    public void OrderBy_Default_PutsNullsLastAscending_AndFirstDescending()
     {
-        Assert.Equal([3, 2, 5, 4, 1], Ids(Q.OrderBy(f => f.Salario)));
-        Assert.Equal([1, 4, 2, 5, 3], Ids(Q.OrderByDescending(f => f.Salario)));
+        // D5/ADR 0006: o nulo se comporta como o maior valor (PostgreSQL, Oracle).
+        Assert.Equal([2, 5, 4, 1, 3], Ids(Q.OrderBy(f => f.Salario)));
+        Assert.Equal([3, 1, 4, 2, 5], Ids(Q.OrderByDescending(f => f.Salario)));
+    }
+
+    [Fact]
+    public void OrderBy_SqlServer_PutsNullsFirstAscending_AndLastDescending()
+    {
+        Assert.Equal([3, 2, 5, 4, 1], Ids(Q.OrderBy(f => f.Salario, NullOrdering.SqlServer)));
+        Assert.Equal([1, 4, 2, 5, 3], Ids(Q.OrderByDescending(f => f.Salario, NullOrdering.SqlServer)));
     }
 
     [Fact]
@@ -28,7 +36,8 @@ public class OrderingAndPagingTests
     public void OrderBy_IsStable_And_ThenByAppends()
     {
         Assert.Equal([5, 2, 3, 4, 1], Ids(Q.OrderBy(f => f.Idade)));
-        Assert.Equal([5, 2, 4, 3, 1], Ids(Q.OrderBy(f => f.Idade).ThenByDescending(f => f.Salario)));
+        Assert.Equal([5, 2, 3, 4, 1], Ids(Q.OrderBy(f => f.Idade).ThenByDescending(f => f.Salario)));   // 3 tem salário NULL: primeiro no DESC
+        Assert.Equal([5, 2, 4, 3, 1], Ids(Q.OrderBy(f => f.Idade).ThenByDescending(f => f.Salario, NullOrdering.Last)));
         Assert.Equal([1, 3, 4, 2, 5], Ids(Q.OrderByDescending(f => f.Idade).ThenBy(f => f.Id)));
     }
 
@@ -39,7 +48,7 @@ public class OrderingAndPagingTests
     [Fact]
     public void OrderBy_DeepPath_And_Comparer()
     {
-        Assert.Equal([3, 4, 2, 1, 5], Ids(Q.OrderBy(f => f.Departamento!.Nome).ThenBy(f => f.Id)));
+        Assert.Equal([2, 1, 5, 3, 4], Ids(Q.OrderBy(f => f.Departamento!.Nome).ThenBy(f => f.Id)));     // 3 e 4: caminho ausente = NULL, por último
         var porNomeSemCaixa = new[] { "b", "A", "a", "B" }.AsQuery().OrderBy(s => s, comparer: StringComparer.OrdinalIgnoreCase);
         Assert.Equal(["A", "a", "b", "B"], porNomeSemCaixa.ToArray());
     }

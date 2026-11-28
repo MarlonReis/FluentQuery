@@ -18,14 +18,7 @@ internal sealed class ColumnOrdering<T, TKey>(
 
     public IOrderedEnumerable<T> OrderNext(IOrderedEnumerable<T> rows) => rows.ThenBy(column.Get, _comparer);
 
+    // A descrição sempre explicita NULLS FIRST/LAST: o texto gerado tem o mesmo significado em qualquer banco.
     public string Describe()
-    {
-        var text = column.Name + (descending ? " DESC" : " ASC");
-        return nulls switch
-        {
-            NullOrdering.First => text + " NULLS FIRST",
-            NullOrdering.Last => text + " NULLS LAST",
-            _ => text,
-        };
-    }
+        => column.Name + (descending ? " DESC" : " ASC") + (KeyComparer.NullsFirst(nulls, descending) ? " NULLS FIRST" : " NULLS LAST");
 }

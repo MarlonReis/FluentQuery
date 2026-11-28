@@ -17,13 +17,13 @@ public interface ICondition<T, out TProp>
     /// <summary>Opções da consulta (relógio, timeout de Regex...), para operadores que dependem delas.</summary>
     FluentQueryOptions Options { get; }
 
-    /// <summary>Aplica um operador ao valor não nulo da coluna; nulos nunca satisfazem, nem negados.</summary>
+    /// <summary>Aplica um operador ao valor não nulo da coluna; coluna nula resulta em <c>UNKNOWN</c>, também negada.</summary>
     /// <param name="op">Operador.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="op"/> é nulo.</exception>
     Query<T> Satisfies(IValueOperator<TProp> op);
 
-    /// <summary>Aplica um teste livre ao valor não nulo da coluna; nulos nunca satisfazem, nem negados.</summary>
+    /// <summary>Aplica um teste livre ao valor não nulo da coluna; coluna nula resulta em <c>UNKNOWN</c>, também negada.</summary>
     /// <param name="test">Teste sobre o valor (nunca recebe nulo).</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="test"/> é nulo.</exception>

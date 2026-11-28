@@ -14,8 +14,9 @@ namespace FluentQuery;
 /// <c>In</c>, <c>IsNull</c>...) para obter a consulta filtrada.
 /// </summary>
 /// <remarks>
-/// <para>Semântica de <c>NULL</c> (como no SQL): comparações com coluna nula ou ausente nunca são verdadeiras,
-/// inclusive com <see cref="Not"/>. Somente <see cref="IsNull"/> e <see cref="IsNotNull"/> testam o nulo.</para>
+/// <para>Semântica de <c>NULL</c> (lógica de três valores, como no SQL): comparações com coluna nula ou ausente
+/// resultam em <see cref="SqlBool.Unknown"/>, inclusive com <see cref="Not"/>, e o <c>WHERE</c> descarta a linha.
+/// Somente <see cref="IsNull"/> e <see cref="IsNotNull"/> testam o nulo. Veja <c>docs/semantica-null.md</c>.</para>
 /// </remarks>
 /// <typeparam name="T">Tipo das linhas.</typeparam>
 /// <typeparam name="TProp">Tipo da coluna.</typeparam>
@@ -38,15 +39,15 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <inheritdoc/>
     public FluentQueryOptions Options => _query.Options;
 
-    /// <summary>NOT: nega o operador seguinte (<c>.Not().EqualTo(x)</c> = <c>coluna &lt;&gt; x</c>). Nulos continuam excluídos.</summary>
+    /// <summary>NOT: nega o operador seguinte (<c>.Not().EqualTo(x)</c> = <c>coluna &lt;&gt; x</c>). Nulos continuam <c>UNKNOWN</c>.</summary>
     /// <returns>A condição negada.</returns>
     public Condition<T, TProp> Not() => new(_query, _op, _column, !_negated);
 
-    /// <summary><c>coluna = valor</c>. <c>= NULL</c> nunca é verdadeiro no SQL: use <see cref="IsNull"/>.</summary>
+    /// <summary><c>coluna = valor</c>. <c>= NULL</c> é sempre <c>UNKNOWN</c> no SQL: use <see cref="IsNull"/>.</summary>
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
     public Query<T> EqualTo(TProp value)
-        => value is null ? Never("= NULL") : Satisfies(new EqualOperator<TProp>(value, Comparers<TProp>.Equality));
+        => value is null ? Unknown("= NULL") : Satisfies(new EqualOperator<TProp>(value, Comparers<TProp>.Equality));
 
     /// <summary><c>coluna &lt;&gt; valor</c>.</summary>
     /// <param name="value">Valor comparado.</param>
@@ -73,13 +74,16 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <returns>A consulta com a condição.</returns>
     public Query<T> LessThanOrEqualTo(TProp value) => Compare(ComparisonKind.LessThanOrEqual, value);
 
-    /// <summary><c>coluna BETWEEN low AND high</c> (inclusivo; com <c>low &gt; high</c> nada é verdadeiro, como no SQL).</summary>
+    /// <summary>
+    /// <c>coluna BETWEEN low AND high</c> (inclusivo; com <c>low &gt; high</c> nada é verdadeiro, como no SQL).
+    /// Um limite <see langword="null"/> torna o resultado <c>UNKNOWN</c>, exceto quando o outro limite já o torna <c>FALSE</c>.
+    /// </summary>
     /// <param name="low">Limite inferior.</param>
     /// <param name="high">Limite superior.</param>
     /// <returns>A consulta com a condição.</returns>
     public Query<T> Between(TProp low, TProp high)
         => low is null || high is null
-            ? Never("BETWEEN NULL")
+            ? ThreeValued(v => BoundTest(v, low, 1) & BoundTest(v, high, -1), $"BETWEEN {SqlLiteral.Format(low)} AND {SqlLiteral.Format(high)}")
             : Satisfies(new BetweenOperator<TProp>(low, high, Comparers<TProp>.Default));
 
     /// <summary><c>coluna IN (v1, v2, ...)</c>.</summary>
@@ -90,8 +94,9 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
 
     /// <summary><c>coluna IN (...)</c> sobre uma sequência.</summary>
     /// <remarks>
-    /// A sequência é materializada <b>agora</b>, na construção da consulta. Com <see cref="Not"/>
-    /// (<c>NOT IN</c>), uma lista que contém <see langword="null"/> nunca é verdadeira, como no SQL.
+    /// A sequência é materializada <b>agora</b>, na construção da consulta. Se a lista contém <see langword="null"/>,
+    /// um valor não encontrado dá <c>UNKNOWN</c> (e não <c>FALSE</c>); por isso <c>NOT IN (..., NULL)</c> nunca é
+    /// verdadeiro, como no SQL.
     /// </remarks>
     /// <param name="values">Valores aceitos.</param>
     /// <returns>A consulta com a condição.</returns>
@@ -101,12 +106,14 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
         ArgumentNullException.ThrowIfNull(values);
 
         var list = values.ToList();
-        if (_negated && list.Exists(v => v is null))
+        if (!list.Exists(v => v is null))
         {
-            return Never("NOT IN (..., NULL)");
+            return Satisfies(new InOperator<TProp>(list, Comparers<TProp>.Equality));
         }
 
-        return Satisfies(new InOperator<TProp>(list.Where(v => v is not null).ToList(), Comparers<TProp>.Equality));
+        // x IN (a, NULL) = x = a OR x = NULL: TRUE se encontrou, senão UNKNOWN (nunca FALSE).
+        var set = new HashSet<TProp>(list.Where(v => v is not null), Comparers<TProp>.Equality);
+        return ThreeValued(v => set.Contains(v) ? SqlBool.True : SqlBool.Unknown, "IN " + SqlLiteral.FormatList(list));
     }
 
     /// <summary><c>coluna IS NULL</c> (verdadeiro também quando o caminho passa por um objeto nulo). Com <see cref="Not"/>: <c>IS NOT NULL</c>.</summary>
@@ -160,12 +167,19 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
 
     private Query<T> Compare(ComparisonKind kind, TProp value)
         => value is null
-            ? Never(ComparisonOperator<TProp>.Symbol(kind) + " NULL")
+            ? Unknown(ComparisonOperator<TProp>.Symbol(kind) + " NULL")
             : Satisfies(new ComparisonOperator<TProp>(kind, value, Comparers<TProp>.Default));
 
     private Query<T> CompareColumns(Expression<Func<T, TProp>> other, Func<TProp, TProp, bool> relation, string symbol)
         => _query.Combine(_op, new ColumnComparisonPredicate<T, TProp>(_column, _query.Column(other), relation, symbol, _negated));
 
-    private Query<T> Never(string description)
-        => _query.Combine(_op, new FalsePredicate<T>($"{_column.Name} {description} (nunca verdadeiro)"));
+    private Query<T> Unknown(string description)
+        => _query.Combine(_op, new UnknownPredicate<T>(_negated ? $"NOT {_column.Name} {description}" : $"{_column.Name} {description}"));
+
+    private Query<T> ThreeValued(Func<TProp, SqlBool> test, string description)
+        => _query.Combine(_op, new ThreeValuedPredicate<T, TProp>(_column, test, description, _negated));
+
+    // Compara o valor com um limite: limite nulo dá UNKNOWN. sign = 1 para ">=", -1 para "<=".
+    private static SqlBool BoundTest(TProp value, TProp bound, int sign)
+        => bound is null ? SqlBool.Unknown : SqlBool.FromBoolean(Math.Sign(Comparers<TProp>.Default.Compare(value, bound)) * sign >= 0);
 }

@@ -11,7 +11,8 @@ internal static class KeyComparer
     {
         NullOrdering.First => true,
         NullOrdering.Last => false,
-        _ => !descending,
+        NullOrdering.SqlServer => !descending,
+        _ => descending,
     };
 
     public static int Compare<TKey>(Maybe<TKey> x, Maybe<TKey> y, bool descending, bool nullsFirst, IComparer<TKey> comparer)

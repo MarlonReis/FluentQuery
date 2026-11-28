@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentQuery.Extensions.Depe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentQuery.ArchitectureTests", "tests\FluentQuery.ArchitectureTests\FluentQuery.ArchitectureTests.csproj", "{4F846020-FD5A-441D-8828-D5BF31FA40B9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FluentQuery.ParityTests", "tests\FluentQuery.ParityTests\FluentQuery.ParityTests.csproj", "{139C28B0-F762-490A-BB23-F3D2FDA18CE4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -46,6 +48,10 @@ Global
 		{4F846020-FD5A-441D-8828-D5BF31FA40B9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4F846020-FD5A-441D-8828-D5BF31FA40B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4F846020-FD5A-441D-8828-D5BF31FA40B9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{139C28B0-F762-490A-BB23-F3D2FDA18CE4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{139C28B0-F762-490A-BB23-F3D2FDA18CE4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{139C28B0-F762-490A-BB23-F3D2FDA18CE4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{139C28B0-F762-490A-BB23-F3D2FDA18CE4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{4B281B11-13D4-42B5-B8C5-287FF9E9B589} = {F434D2A1-DBDE-4AD3-B9D5-B94C1B4842FE}
@@ -53,5 +59,6 @@ Global
 		{45C40E46-A520-4366-8C7D-0CBA9422EE6B} = {412533AC-2783-4FCA-B471-09207B984A88}
 		{B6664E5F-B050-420A-93D5-3C8853882A47} = {F434D2A1-DBDE-4AD3-B9D5-B94C1B4842FE}
 		{4F846020-FD5A-441D-8828-D5BF31FA40B9} = {412533AC-2783-4FCA-B471-09207B984A88}
+		{139C28B0-F762-490A-BB23-F3D2FDA18CE4} = {412533AC-2783-4FCA-B471-09207B984A88}
 	EndGlobalSection
 EndGlobal
