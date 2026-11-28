@@ -1,0 +1,245 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Linq.Expressions;
+
+namespace FluentQuery;
+
+/// <summary>
+/// Consulta fluente, imutável e adiada sobre uma sequência em memória, com semântica de SQL.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Cada método devolve uma <b>nova</b> consulta; a original não muda, então é seguro reutilizá-la
+/// e compartilhá-la entre threads. Nada é executado até a consulta ser enumerada
+/// (<c>foreach</c>, <c>ToList()</c>, <c>Count()</c>...).
+/// </para>
+/// <para>
+/// Atenção: <c>Where(e =&gt; e.Coluna)</c> recebe uma <b>coluna</b> e devolve um <see cref="Condition{T, TProp}"/>
+/// (por exemplo, <c>.Where(e =&gt; e.Idade).GreaterThan(18)</c>). Para um predicado livre em C#, use
+/// <see cref="Filter(Func{T, bool})"/> ou <c>.Where(e =&gt; e.Idade &gt; 18).IsTrue()</c>.
+/// </para>
+/// </remarks>
+/// <typeparam name="T">Tipo das linhas.</typeparam>
+[DebuggerDisplay("Query<{typeof(T).Name,nq}>")]
+public sealed partial class Query<T> : IEnumerable<T>
+{
+    private readonly QueryState<T> _state;
+
+    internal Query(IEnumerable<T> source)
+        : this(QueryState<T>.From(source))
+    {
+    }
+
+    private Query(QueryState<T> state) => _state = state;
+
+    // ------------------------------- WHERE -------------------------------
+
+    /// <summary>WHERE coluna ...: inicia uma condição combinada com AND às anteriores.</summary>
+    /// <typeparam name="TProp">Tipo da coluna.</typeparam>
+    /// <param name="column">Caminho da coluna (<c>e =&gt; e.A.B</c>); objetos intermediários nulos tornam o valor <c>NULL</c>.</param>
+    /// <returns>Uma condição a completar com um operador (<c>EqualTo</c>, <c>Between</c>, <c>Like</c>...).</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Condition<T, TProp> Where<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, column);
+
+    /// <summary>AND coluna ...: inicia uma condição combinada com AND.</summary>
+    /// <typeparam name="TProp">Tipo da coluna.</typeparam>
+    /// <param name="column">Caminho da coluna.</param>
+    /// <returns>Uma condição a completar com um operador.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Condition<T, TProp> And<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, column);
+
+    /// <summary>OR coluna ...: inicia uma condição combinada com OR.</summary>
+    /// <typeparam name="TProp">Tipo da coluna.</typeparam>
+    /// <param name="column">Caminho da coluna.</param>
+    /// <returns>Uma condição a completar com um operador.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Condition<T, TProp> Or<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.Or, column);
+
+    /// <summary>AND ( ... ): grupo de condições entre parênteses.</summary>
+    /// <param name="build">Monta o grupo a partir de uma consulta vazia (use só condições dentro dele).</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    public Query<T> AndGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.And, build);
+
+    /// <summary>OR ( ... ): grupo de condições entre parênteses.</summary>
+    /// <param name="build">Monta o grupo a partir de uma consulta vazia.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    public Query<T> OrGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.Or, build);
+
+    /// <summary>Filtro livre em C# (AND predicado). Use quando a condição não é uma comparação de coluna.</summary>
+    /// <param name="predicate">Predicado; pode usar <c>?.</c> normalmente.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="predicate"/> é nulo.</exception>
+    public Query<T> Filter(Func<T, bool> predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        return Combine(LogicalOperator.And, predicate);
+    }
+
+    // ------------------------------ ORDER BY ------------------------------
+
+    /// <summary>ORDER BY coluna ASC. Substitui a ordenação anterior; use <c>ThenBy</c> para critérios adicionais.</summary>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <param name="column">Coluna de ordenação.</param>
+    /// <param name="nulls">Posição dos nulos.</param>
+    /// <param name="comparer">Comparador (COLLATE); padrão: ordinal para texto.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Query<T> OrderBy<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
+        => AddOrdering(column, descending: false, nulls, comparer, reset: true);
+
+    /// <summary>ORDER BY coluna DESC. Substitui a ordenação anterior.</summary>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <param name="column">Coluna de ordenação.</param>
+    /// <param name="nulls">Posição dos nulos.</param>
+    /// <param name="comparer">Comparador (COLLATE).</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Query<T> OrderByDescending<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
+        => AddOrdering(column, descending: true, nulls, comparer, reset: true);
+
+    /// <summary>Critério adicional de ORDER BY, ASC.</summary>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <param name="column">Coluna de ordenação.</param>
+    /// <param name="nulls">Posição dos nulos.</param>
+    /// <param name="comparer">Comparador (COLLATE).</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Query<T> ThenBy<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
+        => AddOrdering(column, descending: false, nulls, comparer, reset: false);
+
+    /// <summary>Critério adicional de ORDER BY, DESC.</summary>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <param name="column">Coluna de ordenação.</param>
+    /// <param name="nulls">Posição dos nulos.</param>
+    /// <param name="comparer">Comparador (COLLATE).</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Query<T> ThenByDescending<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
+        => AddOrdering(column, descending: true, nulls, comparer, reset: false);
+
+    // ----------------------------- PAGINAÇÃO ------------------------------
+
+    /// <summary>OFFSET n: ignora as primeiras <paramref name="count"/> linhas.</summary>
+    /// <param name="count">Quantidade (≥ 0).</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="count"/> é negativo.</exception>
+    public Query<T> Skip(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        var state = _state.Take is null ? _state : SubqueryState();
+        return new(state with { Skip = state.Skip + count });
+    }
+
+    /// <summary>FETCH FIRST n ROWS ONLY / LIMIT n / TOP n.</summary>
+    /// <param name="count">Quantidade máxima (≥ 0).</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="count"/> é negativo.</exception>
+    public Query<T> Take(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        var take = _state.Take is { } current ? Math.Min(current, count) : count;
+        return new(_state with { Take = take });
+    }
+
+    // ----------------------------- PROJEÇÃO -------------------------------
+
+    /// <summary>SELECT expressão: projeta cada linha.</summary>
+    /// <typeparam name="TResult">Tipo projetado (tipo anônimo, record, valor...).</typeparam>
+    /// <param name="projection">Projeção.</param>
+    /// <returns>Consulta sobre os valores projetados.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="projection"/> é nulo.</exception>
+    public Query<TResult> Select<TResult>(Func<T, TResult> projection)
+    {
+        ArgumentNullException.ThrowIfNull(projection);
+        return new(AsEnumerable().Select(projection));
+    }
+
+    /// <summary>Expande uma coleção de cada linha (CROSS JOIN LATERAL / UNNEST).</summary>
+    /// <typeparam name="TResult">Tipo dos itens.</typeparam>
+    /// <param name="collection">Coleção de cada linha; nula é tratada como vazia.</param>
+    /// <returns>Consulta sobre os itens.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="collection"/> é nulo.</exception>
+    public Query<TResult> SelectMany<TResult>(Func<T, IEnumerable<TResult>?> collection)
+    {
+        ArgumentNullException.ThrowIfNull(collection);
+        return new(AsEnumerable().SelectMany(x => collection(x) ?? []));
+    }
+
+    /// <summary>FROM coleção aninhada: expande uma coleção por caminho null-safe (<c>e =&gt; e.A.Itens</c>).</summary>
+    /// <typeparam name="TChild">Tipo dos itens.</typeparam>
+    /// <param name="path">Caminho da coleção; caminho nulo é tratado como vazio.</param>
+    /// <returns>Consulta sobre os itens.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="path"/> é nulo.</exception>
+    public Query<TChild> FromNested<TChild>(Expression<Func<T, IEnumerable<TChild>?>> path)
+    {
+        var get = MemberPath.Compile(path);
+        return new(AsEnumerable().SelectMany(x => get(x).GetValueOrDefault() ?? []));
+    }
+
+    /// <summary>SELECT DISTINCT.</summary>
+    /// <returns>Nova consulta sem linhas repetidas (mantém a primeira ocorrência).</returns>
+    public Query<T> Distinct() => new(AsEnumerable().Distinct(Comparers<T>.Equality));
+
+    /// <summary>SELECT DISTINCT com comparador de igualdade.</summary>
+    /// <param name="comparer">Comparador.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="comparer"/> é nulo.</exception>
+    public Query<T> Distinct(IEqualityComparer<T> comparer)
+    {
+        ArgumentNullException.ThrowIfNull(comparer);
+        return new(AsEnumerable().Distinct(comparer));
+    }
+
+    // ----------------------------- EXECUÇÃO -------------------------------
+
+    /// <summary>Executa a consulta (de forma adiada) e devolve as linhas.</summary>
+    /// <returns>Sequência adiada com o resultado.</returns>
+    public IEnumerable<T> AsEnumerable() => _state.Execute();
+
+    /// <inheritdoc/>
+    public IEnumerator<T> GetEnumerator() => AsEnumerable().GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    // ---------------------------- INFRAESTRUTURA --------------------------
+
+    internal Query<T> Combine(LogicalOperator op, Func<T, bool> predicate)
+    {
+        var state = _state.HasPaging ? SubqueryState() : _state;
+
+        Func<T, bool> combined = state.Predicate switch
+        {
+            null => predicate,
+            { } previous when op == LogicalOperator.And => x => previous(x) && predicate(x),
+            { } previous => x => previous(x) || predicate(x),
+        };
+
+        return new(state with { Predicate = combined });
+    }
+
+    private Condition<T, TProp> NewCondition<TProp>(LogicalOperator op, Expression<Func<T, TProp>> column)
+        => new(this, op, MemberPath.Compile(column));
+
+    private Query<T> CombineGroup(LogicalOperator op, Func<Query<T>, Query<T>> build)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        var group = build(new Query<T>([]));
+        return group._state.Predicate is { } predicate ? Combine(op, predicate) : this;
+    }
+
+    private Query<T> AddOrdering<TKey>(Expression<Func<T, TKey>> column, bool descending, NullOrdering nulls, IComparer<TKey>? comparer, bool reset)
+    {
+        var ordering = new Ordering<T, TKey>(MemberPath.Compile(column), descending, nulls, comparer);
+        var state = _state.HasPaging ? SubqueryState() : _state;
+        IReadOnlyList<IOrdering<T>> orderings = reset ? [ordering] : [.. state.Orderings, ordering];
+        return new(state with { Orderings = orderings });
+    }
+
+    /// <summary>Transforma a consulta atual em subconsulta (tabela derivada) para preservar a ordem das operações.</summary>
+    private QueryState<T> SubqueryState() => QueryState<T>.From(_state.Execute());
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>FluentQuery</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <Description>Consultas fluentes em memória com semântica SQL (WHERE, JOIN, GROUP BY, janelas, CASE...) sobre coleções .NET.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FluentQuery.Tests" />
+  </ItemGroup>
+</Project>
