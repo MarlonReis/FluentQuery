@@ -12,7 +12,7 @@ var resultado = funcionarios.AsQuery()
 //      ORDER BY salario DESC NULLS LAST FETCH FIRST 10 ROWS ONLY
 ```
 
-Status: em desenvolvimento (Fase 0 de 7 concluída). Plano, decisões e progresso em `docs/`.
+Status: em desenvolvimento (Fases 0 e 1 de 7 concluídas). Plano, decisões e progresso em `docs/`.
 
 ## Build
 

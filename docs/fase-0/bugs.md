@@ -26,14 +26,14 @@ semântica e estão agendados para a fase indicada.
 | S1 | `NOT (grupo)` com nulo devolve TRUE; precedência AND/OR é da esquerda para a direita | 2 (lógica de três valores) |
 | S3 | `Sum` de conjunto vazio devolve 0 (SQL: NULL) | 2 (D6: `Sum` anulável + `SumOrZero`) |
 | S5 | `NullOrdering.Default` segue o SQL Server | 2 (D5: padrão ANSI) |
-| S7 | Lado ausente de JOIN externo é `default` (0 para structs) | 1 (D8: `Maybe<TOther>`) |
+| S7 | Lado ausente de JOIN externo é `default` (0 para structs) | **corrigido na Fase 1** (ADR 0004) |
 | S9 | Conjuntos usam igualdade padrão; faltam `INTERSECT ALL`/`EXCEPT ALL` | 3 |
-| S10 | `WithLag`/`WithLead` sem linha devolvem `default`; sem valor padrão | 1 |
+| S10 | `WithLag`/`WithLead` sem linha devolvem `default`; sem valor padrão | **corrigido na Fase 1** |
 | S11 | `WithRunningTotal` usa frame ROWS; SQL usa RANGE (empates) e ignora NULL | 3 (frames) |
 | S12 | `partitionBy` é `Func<T, object?>` (boxing) | 3 |
-| S15 | `CaseExpression.End()` devolve `default` para structs | 1 |
-| S16 | `Coalesce` compila as expressões a cada chamada | 1 (cache estrutural) |
-| S18 | `InThePast`/`InTheFuture` usam `DateTime.Now` fixo | 1 (`TimeProvider`) |
+| S15 | `CaseExpression.End()` devolve `default` para structs | **corrigido na Fase 1** |
+| S16 | `Coalesce` compila as expressões a cada chamada | **corrigido na Fase 1** |
+| S18 | `InThePast`/`InTheFuture` usam `DateTime.Now` fixo | **corrigido na Fase 1** |
 | S19 | Extensões de data só para `DateTime` | 3 |
 | 7.1 | `Min/Max/Where` escondem o LINQ com outro contrato | 5 (analisador FQ0001) |
-| 7.2 | `MemberPath.Compile` sem cache | 1 |
+| 7.2 | `MemberPath.Compile` sem cache | **corrigido na Fase 1** |

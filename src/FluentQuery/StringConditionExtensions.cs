@@ -1,4 +1,6 @@
 using System;
+using FluentQuery.Internal.Operators;
+using FluentQuery.Internal.Text;
 
 namespace FluentQuery;
 
@@ -12,6 +14,7 @@ public static class StringConditionExtensions
     /// <param name="escape">Caractere de escape opcional (por exemplo, <c>'\\'</c> para buscar <c>%</c> literal).</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
+    /// <exception cref="FormatException">Quando o padrão termina com o caractere de escape.</exception>
     public static Query<T> Like<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
         => LikeCore(condition, pattern, escape, ignoreCase: false);
 
@@ -22,6 +25,7 @@ public static class StringConditionExtensions
     /// <param name="escape">Caractere de escape opcional.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
+    /// <exception cref="FormatException">Quando o padrão termina com o caractere de escape.</exception>
     public static Query<T> ILike<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
         => LikeCore(condition, pattern, escape, ignoreCase: true);
 
@@ -36,7 +40,7 @@ public static class StringConditionExtensions
     {
         ArgumentNullException.ThrowIfNull(condition);
         ArgumentNullException.ThrowIfNull(prefix);
-        return condition.Satisfies(v => v!.StartsWith(prefix, comparison));
+        return condition.Satisfies(new DelegateOperator<string?>(v => v!.StartsWith(prefix, comparison), $"LIKE '{prefix}%'"));
     }
 
     /// <summary><c>coluna LIKE '%sufixo'</c>.</summary>
@@ -50,7 +54,7 @@ public static class StringConditionExtensions
     {
         ArgumentNullException.ThrowIfNull(condition);
         ArgumentNullException.ThrowIfNull(suffix);
-        return condition.Satisfies(v => v!.EndsWith(suffix, comparison));
+        return condition.Satisfies(new DelegateOperator<string?>(v => v!.EndsWith(suffix, comparison), $"LIKE '%{suffix}'"));
     }
 
     /// <summary><c>coluna LIKE '%trecho%'</c>.</summary>
@@ -64,7 +68,7 @@ public static class StringConditionExtensions
     {
         ArgumentNullException.ThrowIfNull(condition);
         ArgumentNullException.ThrowIfNull(value);
-        return condition.Satisfies(v => v!.Contains(value, comparison));
+        return condition.Satisfies(new DelegateOperator<string?>(v => v!.Contains(value, comparison), $"LIKE '%{value}%'"));
     }
 
     /// <summary>Igualdade de texto sem diferenciar maiúsculas (ordinal).</summary>
@@ -77,13 +81,15 @@ public static class StringConditionExtensions
     {
         ArgumentNullException.ThrowIfNull(condition);
         ArgumentNullException.ThrowIfNull(value);
-        return condition.Satisfies(v => string.Equals(v, value, StringComparison.OrdinalIgnoreCase));
+        return condition.Satisfies(new DelegateOperator<string?>(v => string.Equals(v, value, StringComparison.OrdinalIgnoreCase), $"ILIKE '{value}'"));
     }
 
     private static Query<T> LikeCore<T>(ICondition<T, string?> condition, string pattern, char? escape, bool ignoreCase)
     {
         ArgumentNullException.ThrowIfNull(condition);
         var matcher = LikePattern.Parse(pattern, escape, ignoreCase);
-        return condition.Satisfies(v => matcher.IsMatch(v!));
+        var keyword = ignoreCase ? "ILIKE" : "LIKE";
+        var escapeText = escape is { } e ? $" ESCAPE '{e}'" : string.Empty;
+        return condition.Satisfies(new DelegateOperator<string?>(v => matcher.IsMatch(v!), $"{keyword} '{pattern}'{escapeText}"));
     }
 }

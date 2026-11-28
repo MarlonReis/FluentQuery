@@ -4,6 +4,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Linq.Expressions;
+using FluentQuery.Internal;
+using FluentQuery.Internal.Ordering;
+using FluentQuery.Internal.Predicates;
 
 namespace FluentQuery;
 
@@ -17,23 +20,30 @@ namespace FluentQuery;
 /// (<c>foreach</c>, <c>ToList()</c>, <c>Count()</c>...).
 /// </para>
 /// <para>
+/// <see cref="Query{T}"/> é uma fachada: cada grupo de operações (WHERE, ORDER BY, JOIN, agregações,
+/// janelas...) fica em um arquivo <c>Query.*.cs</c> que delega a um componente interno próprio.
+/// </para>
+/// <para>
 /// Atenção: <c>Where(e =&gt; e.Coluna)</c> recebe uma <b>coluna</b> e devolve um <see cref="Condition{T, TProp}"/>
 /// (por exemplo, <c>.Where(e =&gt; e.Idade).GreaterThan(18)</c>). Para um predicado livre em C#, use
 /// <see cref="Filter(Func{T, bool})"/> ou <c>.Where(e =&gt; e.Idade &gt; 18).IsTrue()</c>.
 /// </para>
 /// </remarks>
 /// <typeparam name="T">Tipo das linhas.</typeparam>
-[DebuggerDisplay("Query<{typeof(T).Name,nq}>")]
-public sealed partial class Query<T> : IEnumerable<T>
+[DebuggerDisplay("{ToString(),nq}")]
+public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
 {
     private readonly QueryState<T> _state;
 
-    internal Query(IEnumerable<T> source)
-        : this(QueryState<T>.From(source))
+    internal Query(IEnumerable<T> source, FluentQueryOptions options, string? description = null)
+        : this(QueryState<T>.From(source, description ?? typeof(T).Name, options))
     {
     }
 
     private Query(QueryState<T> state) => _state = state;
+
+    /// <summary>Opções com que a consulta foi criada (herdadas pelas consultas derivadas).</summary>
+    public FluentQueryOptions Options => _state.Options;
 
     // ------------------------------- WHERE -------------------------------
 
@@ -42,33 +52,56 @@ public sealed partial class Query<T> : IEnumerable<T>
     /// <param name="column">Caminho da coluna (<c>e =&gt; e.A.B</c>); objetos intermediários nulos tornam o valor <c>NULL</c>.</param>
     /// <returns>Uma condição a completar com um operador (<c>EqualTo</c>, <c>Between</c>, <c>Like</c>...).</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
-    public Condition<T, TProp> Where<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, column);
+    public Condition<T, TProp> Where<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, Column(column));
+
+    /// <summary>WHERE coluna ...: com uma coluna definida por <see cref="IColumnAccessor{T, TProp}"/>.</summary>
+    /// <typeparam name="TProp">Tipo da coluna.</typeparam>
+    /// <param name="column">Coluna.</param>
+    /// <returns>Uma condição a completar com um operador.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    public Condition<T, TProp> Where<TProp>(IColumnAccessor<T, TProp> column)
+    {
+        ArgumentNullException.ThrowIfNull(column);
+        return NewCondition(LogicalOperator.And, column);
+    }
 
     /// <summary>AND coluna ...: inicia uma condição combinada com AND.</summary>
     /// <typeparam name="TProp">Tipo da coluna.</typeparam>
     /// <param name="column">Caminho da coluna.</param>
     /// <returns>Uma condição a completar com um operador.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
-    public Condition<T, TProp> And<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, column);
+    public Condition<T, TProp> And<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, Column(column));
 
     /// <summary>OR coluna ...: inicia uma condição combinada com OR.</summary>
     /// <typeparam name="TProp">Tipo da coluna.</typeparam>
     /// <param name="column">Caminho da coluna.</param>
     /// <returns>Uma condição a completar com um operador.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
-    public Condition<T, TProp> Or<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.Or, column);
+    public Condition<T, TProp> Or<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.Or, Column(column));
 
     /// <summary>AND ( ... ): grupo de condições entre parênteses.</summary>
     /// <param name="build">Monta o grupo a partir de uma consulta vazia (use só condições dentro dele).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
-    public Query<T> AndGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.And, build);
+    public Query<T> AndGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.And, build, negate: false);
 
     /// <summary>OR ( ... ): grupo de condições entre parênteses.</summary>
     /// <param name="build">Monta o grupo a partir de uma consulta vazia.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
-    public Query<T> OrGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.Or, build);
+    public Query<T> OrGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.Or, build, negate: false);
+
+    /// <summary>AND NOT ( ... ).</summary>
+    /// <param name="build">Monta o grupo a partir de uma consulta vazia.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    public Query<T> AndNotGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.And, build, negate: true);
+
+    /// <summary>OR NOT ( ... ).</summary>
+    /// <param name="build">Monta o grupo a partir de uma consulta vazia.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    public Query<T> OrNotGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.Or, build, negate: true);
 
     /// <summary>Filtro livre em C# (AND predicado). Use quando a condição não é uma comparação de coluna.</summary>
     /// <param name="predicate">Predicado; pode usar <c>?.</c> normalmente.</param>
@@ -77,7 +110,7 @@ public sealed partial class Query<T> : IEnumerable<T>
     public Query<T> Filter(Func<T, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        return Combine(LogicalOperator.And, predicate);
+        return Combine(LogicalOperator.And, new DelegatePredicate<T>(predicate, "<filtro C#>"));
     }
 
     // ------------------------------ ORDER BY ------------------------------
@@ -131,7 +164,7 @@ public sealed partial class Query<T> : IEnumerable<T>
     public Query<T> Skip(int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
-        var state = _state.Take is null ? _state : SubqueryState();
+        var state = _state.Take is null ? _state : _state.AsSubquery();
         return new(state with { Skip = state.Skip + count });
     }
 
@@ -156,7 +189,7 @@ public sealed partial class Query<T> : IEnumerable<T>
     public Query<TResult> Select<TResult>(Func<T, TResult> projection)
     {
         ArgumentNullException.ThrowIfNull(projection);
-        return new(AsEnumerable().Select(projection));
+        return Derive(AsEnumerable().Select(projection), "SELECT");
     }
 
     /// <summary>Expande uma coleção de cada linha (CROSS JOIN LATERAL / UNNEST).</summary>
@@ -167,7 +200,7 @@ public sealed partial class Query<T> : IEnumerable<T>
     public Query<TResult> SelectMany<TResult>(Func<T, IEnumerable<TResult>?> collection)
     {
         ArgumentNullException.ThrowIfNull(collection);
-        return new(AsEnumerable().SelectMany(x => collection(x) ?? []));
+        return Derive(AsEnumerable().SelectMany(x => collection(x) ?? []), "UNNEST");
     }
 
     /// <summary>FROM coleção aninhada: expande uma coleção por caminho null-safe (<c>e =&gt; e.A.Itens</c>).</summary>
@@ -177,13 +210,13 @@ public sealed partial class Query<T> : IEnumerable<T>
     /// <exception cref="ArgumentNullException">Quando <paramref name="path"/> é nulo.</exception>
     public Query<TChild> FromNested<TChild>(Expression<Func<T, IEnumerable<TChild>?>> path)
     {
-        var get = MemberPath.Compile(path);
-        return new(AsEnumerable().SelectMany(x => get(x).GetValueOrDefault() ?? []));
+        var column = Column(path);
+        return Derive(AsEnumerable().SelectMany(x => column.Get(x).GetValueOrDefault() ?? []), "UNNEST " + column.Name);
     }
 
     /// <summary>SELECT DISTINCT.</summary>
     /// <returns>Nova consulta sem linhas repetidas (mantém a primeira ocorrência).</returns>
-    public Query<T> Distinct() => new(AsEnumerable().Distinct(Comparers<T>.Equality));
+    public Query<T> Distinct() => Derive(AsEnumerable().Distinct(Comparers<T>.Equality), "SELECT DISTINCT");
 
     /// <summary>SELECT DISTINCT com comparador de igualdade.</summary>
     /// <param name="comparer">Comparador.</param>
@@ -192,7 +225,7 @@ public sealed partial class Query<T> : IEnumerable<T>
     public Query<T> Distinct(IEqualityComparer<T> comparer)
     {
         ArgumentNullException.ThrowIfNull(comparer);
-        return new(AsEnumerable().Distinct(comparer));
+        return Derive(AsEnumerable().Distinct(comparer), "SELECT DISTINCT");
     }
 
     // ----------------------------- EXECUÇÃO -------------------------------
@@ -206,40 +239,52 @@ public sealed partial class Query<T> : IEnumerable<T>
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>Descreve a consulta em sintaxe SQL (por exemplo, <c>SELECT * FROM Funcionario WHERE Idade &gt; 18 FETCH FIRST 10 ROWS ONLY</c>).</summary>
+    /// <returns>Descrição da consulta (não a executa). Valores literais aparecem no texto.</returns>
+    public override string ToString() => _state.Describe();
+
     // ---------------------------- INFRAESTRUTURA --------------------------
 
-    internal Query<T> Combine(LogicalOperator op, Func<T, bool> predicate)
+    internal Query<T> Combine(LogicalOperator op, IPredicate<T> predicate)
     {
-        var state = _state.HasPaging ? SubqueryState() : _state;
-
-        Func<T, bool> combined = state.Predicate switch
-        {
-            null => predicate,
-            { } previous when op == LogicalOperator.And => x => previous(x) && predicate(x),
-            { } previous => x => previous(x) || predicate(x),
-        };
-
-        return new(state with { Predicate = combined });
+        var state = _state.HasPaging ? _state.AsSubquery() : _state;
+        return new(state with { Predicate = PredicateCombiner.Combine(state.Predicate, op, predicate) });
     }
 
-    private Condition<T, TProp> NewCondition<TProp>(LogicalOperator op, Expression<Func<T, TProp>> column)
-        => new(this, op, MemberPath.Compile(column));
+    /// <summary>Cria uma consulta derivada (projeção, junção...) que herda as opções desta.</summary>
+    internal Query<TResult> Derive<TResult>(IEnumerable<TResult> rows, string operation)
+        => new(rows, _state.Options, "(" + operation + " " + _state.Describe() + ")");
 
-    private Query<T> CombineGroup(LogicalOperator op, Func<Query<T>, Query<T>> build)
+    internal IColumnAccessor<T, TProp> Column<TProp>(Expression<Func<T, TProp>> column)
+        => ColumnAccessor<T, TProp>.Create(column, _state.Options);
+
+    internal Func<T, bool> ToPredicate() => PredicateCombiner.ToFunc(_state.Predicate);
+
+    internal IPredicate<T>? Predicate => _state.Predicate;
+
+    private Condition<T, TProp> NewCondition<TProp>(LogicalOperator op, IColumnAccessor<T, TProp> column) => new(this, op, column);
+
+    private Query<T> CombineGroup(LogicalOperator op, Func<Query<T>, Query<T>> build, bool negate)
     {
         ArgumentNullException.ThrowIfNull(build);
-        var group = build(new Query<T>([]));
-        return group._state.Predicate is { } predicate ? Combine(op, predicate) : this;
+        var group = build(Empty());
+
+        if (group._state.Predicate is not { } predicate)
+        {
+            return this;
+        }
+
+        return Combine(op, negate ? new NotPredicate<T>(predicate) : new GroupPredicate<T>(predicate));
     }
+
+    /// <summary>Consulta vazia com as mesmas opções, usada para montar grupos e condições.</summary>
+    internal Query<T> Empty() => new([], _state.Options);
 
     private Query<T> AddOrdering<TKey>(Expression<Func<T, TKey>> column, bool descending, NullOrdering nulls, IComparer<TKey>? comparer, bool reset)
     {
-        var ordering = new Ordering<T, TKey>(MemberPath.Compile(column), descending, nulls, comparer);
-        var state = _state.HasPaging ? SubqueryState() : _state;
-        IReadOnlyList<IOrdering<T>> orderings = reset ? [ordering] : [.. state.Orderings, ordering];
+        var ordering = new ColumnOrdering<T, TKey>(Column(column), descending, nulls, comparer);
+        var state = _state.HasPaging ? _state.AsSubquery() : _state;
+        IReadOnlyList<IOrderingSpecification<T>> orderings = reset ? [ordering] : [.. state.Orderings, ordering];
         return new(state with { Orderings = orderings });
     }
-
-    /// <summary>Transforma a consulta atual em subconsulta (tabela derivada) para preservar a ordem das operações.</summary>
-    private QueryState<T> SubqueryState() => QueryState<T>.From(_state.Execute());
 }

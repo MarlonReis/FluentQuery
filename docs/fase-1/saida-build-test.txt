@@ -1,0 +1,7 @@
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:11.78
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 97 ms - FluentQuery.ArchitectureTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   127, Skipped:     0, Total:   127, Duration: 321 ms - FluentQuery.Tests.dll (net8.0)
+cobertura (FluentQuery.Tests): 96,9% linhas, 91,4% ramos

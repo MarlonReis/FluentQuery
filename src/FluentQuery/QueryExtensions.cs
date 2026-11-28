@@ -1,0 +1,16 @@
+using System;
+using System.Collections.Generic;
+
+namespace FluentQuery;
+
+/// <summary>Extensões para iniciar consultas a partir de coleções.</summary>
+public static class QueryExtensions
+{
+    /// <summary>Inicia uma consulta FluentQuery sobre a coleção (equivale a <see cref="Query.From{T}(IEnumerable{T}, FluentQueryOptions?)"/>).</summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <param name="source">Coleção de origem.</param>
+    /// <param name="options">Opções; padrão: <see cref="FluentQueryOptions.Default"/>.</param>
+    /// <returns>Uma nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="source"/> é nulo.</exception>
+    public static Query<T> AsQuery<T>(this IEnumerable<T> source, FluentQueryOptions? options = null) => Query.From(source, options);
+}

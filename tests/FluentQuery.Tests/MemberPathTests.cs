@@ -1,4 +1,5 @@
 using System.Linq;
+using FluentQuery.Internal;
 using Xunit;
 
 namespace FluentQuery.Tests;

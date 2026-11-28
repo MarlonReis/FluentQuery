@@ -72,6 +72,22 @@ public readonly struct Maybe<T> : IEquatable<Maybe<T>>
     /// <returns>O primeiro dos dois que tiver valor (ou <paramref name="other"/>).</returns>
     public Maybe<T> Or(Maybe<T> other) => HasValue ? this : other;
 
+    /// <summary>Projeta o valor, mantendo nulo/ausente como está (útil no lado opcional de um JOIN externo).</summary>
+    /// <typeparam name="TResult">Tipo projetado.</typeparam>
+    /// <param name="selector">Projeção aplicada só quando há valor.</param>
+    /// <returns>O valor projetado, ou nulo/ausente.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="selector"/> é nulo.</exception>
+    public Maybe<TResult> Select<TResult>(Func<T, TResult> selector)
+    {
+        ArgumentNullException.ThrowIfNull(selector);
+        return _state switch
+        {
+            MaybeState.Value => Maybe<TResult>.Some(selector(_value)),
+            MaybeState.Null => Maybe<TResult>.Null,
+            _ => Maybe<TResult>.None,
+        };
+    }
+
     /// <inheritdoc/>
     public bool Equals(Maybe<T> other)
         => _state == other._state && (_state != MaybeState.Value || EqualityComparer<T>.Default.Equals(_value, other._value));

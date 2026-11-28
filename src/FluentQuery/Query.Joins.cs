@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using FluentQuery.Internal.Joins;
+
+namespace FluentQuery;
+
+// JOINs por igualdade de chave. Chaves nulas, ou compostas (tupla / tipo anônimo) com alguma parte nula,
+// nunca se casam, como no SQL. Os seletores de chave e de resultado são Func, então podem usar ?. normalmente.
+// No lado opcional de um JOIN externo a linha chega como Maybe<T>: ausente quando não houve correspondência
+// (isso distingue "sem linha" de um struct com valor zero).
+public sealed partial class Query<T>
+{
+    /// <summary>INNER JOIN.</summary>
+    /// <typeparam name="TOther">Tipo das linhas da outra coleção.</typeparam>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="other">Outra coleção.</param>
+    /// <param name="leftKey">Chave desta consulta.</param>
+    /// <param name="rightKey">Chave da outra coleção.</param>
+    /// <param name="result">Projeção de cada par casado.</param>
+    /// <returns>Consulta sobre os pares casados.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public Query<TResult> InnerJoin<TOther, TKey, TResult>(
+        IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<T, TOther, TResult> result)
+    {
+        ThrowIfAnyNull(other, leftKey, rightKey, result);
+        return Derive(JoinAlgorithms.Inner(AsEnumerable(), other, leftKey, rightKey, result), "INNER JOIN");
+    }
+
+    /// <summary>LEFT JOIN: linhas sem correspondência chegam com o lado direito ausente.</summary>
+    /// <typeparam name="TOther">Tipo das linhas da outra coleção.</typeparam>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="other">Outra coleção.</param>
+    /// <param name="leftKey">Chave desta consulta.</param>
+    /// <param name="rightKey">Chave da outra coleção.</param>
+    /// <param name="result">Projeção; o lado direito é <see cref="Maybe{T}"/> (use <c>.Select(...)</c>, <c>.OrNull()</c> ou <c>.ToNullable()</c>).</param>
+    /// <returns>Consulta sobre o resultado.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public Query<TResult> LeftJoin<TOther, TKey, TResult>(
+        IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<T, Maybe<TOther>, TResult> result)
+    {
+        ThrowIfAnyNull(other, leftKey, rightKey, result);
+        return Derive(JoinAlgorithms.Left(AsEnumerable(), other, leftKey, rightKey, result), "LEFT JOIN");
+    }
+
+    /// <summary>RIGHT JOIN: linhas da outra coleção sem correspondência chegam com o lado esquerdo ausente.</summary>
+    /// <typeparam name="TOther">Tipo das linhas da outra coleção.</typeparam>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="other">Outra coleção.</param>
+    /// <param name="leftKey">Chave desta consulta.</param>
+    /// <param name="rightKey">Chave da outra coleção.</param>
+    /// <param name="result">Projeção; o lado esquerdo é <see cref="Maybe{T}"/>.</param>
+    /// <returns>Consulta sobre o resultado, na ordem da outra coleção.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public Query<TResult> RightJoin<TOther, TKey, TResult>(
+        IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<Maybe<T>, TOther, TResult> result)
+    {
+        ThrowIfAnyNull(other, leftKey, rightKey, result);
+        return Derive(JoinAlgorithms.Left(other, AsEnumerable(), rightKey, leftKey, (r, l) => result(l, r)), "RIGHT JOIN");
+    }
+
+    /// <summary>FULL OUTER JOIN: linhas sem correspondência de qualquer lado chegam com o outro lado ausente.</summary>
+    /// <typeparam name="TOther">Tipo das linhas da outra coleção.</typeparam>
+    /// <typeparam name="TKey">Tipo da chave.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="other">Outra coleção.</param>
+    /// <param name="leftKey">Chave desta consulta.</param>
+    /// <param name="rightKey">Chave da outra coleção.</param>
+    /// <param name="result">Projeção; os dois lados são <see cref="Maybe{T}"/>.</param>
+    /// <returns>Consulta sobre o resultado: pares e linhas da esquerda na ordem desta consulta, depois as da direita sem par.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public Query<TResult> FullJoin<TOther, TKey, TResult>(
+        IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<Maybe<T>, Maybe<TOther>, TResult> result)
+    {
+        ThrowIfAnyNull(other, leftKey, rightKey, result);
+        return Derive(JoinAlgorithms.Full(AsEnumerable(), other, leftKey, rightKey, result), "FULL JOIN");
+    }
+
+    /// <summary>CROSS JOIN (produto cartesiano). A outra coleção é lida uma única vez por execução.</summary>
+    /// <typeparam name="TOther">Tipo das linhas da outra coleção.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="other">Outra coleção.</param>
+    /// <param name="result">Projeção de cada par.</param>
+    /// <returns>Consulta sobre todos os pares.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public Query<TResult> CrossJoin<TOther, TResult>(IEnumerable<TOther> other, Func<T, TOther, TResult> result)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        ArgumentNullException.ThrowIfNull(result);
+        return Derive(JoinAlgorithms.Cross(AsEnumerable(), other, result), "CROSS JOIN");
+    }
+
+    private static void ThrowIfAnyNull(object other, object leftKey, object rightKey, object result)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        ArgumentNullException.ThrowIfNull(leftKey);
+        ArgumentNullException.ThrowIfNull(rightKey);
+        ArgumentNullException.ThrowIfNull(result);
+    }
+}

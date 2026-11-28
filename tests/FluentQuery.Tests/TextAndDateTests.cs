@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
+using FluentQuery.Internal.Text;
 using Xunit;
 
 namespace FluentQuery.Tests;
