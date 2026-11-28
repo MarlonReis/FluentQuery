@@ -48,6 +48,8 @@ ao reverter, os 20 voltaram a passar.
 5. **Limite de ~30 linhas por método.** Ainda sem teste automático (exigirá um analisador Roslyn, previsto na Fase 5).
    Medido por script na Fase 1: o maior método é `LikePattern.IsMatch`, com 29 linhas; cinco métodos acima de 30 foram
    quebrados (`WindowEngine.Run`, `JoinKey.CanMatch`, `LikePattern.Parse`, `QueryState.Execute`, `JoinAlgorithms.Full`).
+   Na Fase 3, o mesmo script apontou mais três (`FrameResolver.RangeBound`, `SimilarToPattern.Translate`,
+   `Query.RecursiveRows`), também quebrados.
 
 ## Mapa de componentes
 

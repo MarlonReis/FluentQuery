@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -21,6 +22,11 @@ namespace FluentQuery.Internal;
 /// <para>
 /// Métodos de extensão chamados sobre um valor nulo (<c>e.Itens.Any()</c> com <c>Itens</c> nulo) também
 /// resultam em ausente.
+/// </para>
+/// <para>
+/// Em métodos estáticos comuns (funções escalares, como <c>SqlFunctions.Coalesce(e.A.B, "x")</c>), um caminho
+/// nulo dentro de um argumento anulável vira <see langword="null"/> só naquele argumento, e a função decide
+/// o resultado, como uma coluna <c>NULL</c> passada a uma função SQL.
 /// </para>
 /// <para>
 /// Lambdas aninhadas (<c>e.Itens.Any(i =&gt; ...)</c>), o lado direito de <c>&amp;&amp;</c>, <c>||</c>, <c>??</c>
@@ -93,7 +99,16 @@ internal static class MemberPath
                     return node.Update(null, arguments);
                 }
 
-                return node.Update(null, Visit(node.Arguments));
+                // Função escalar (método estático comum, como SqlFunctions.Coalesce): um caminho nulo dentro de um
+                // argumento anulável vira NULL só naquele argumento, como uma coluna NULL passada a uma função SQL.
+                var args = new Expression[node.Arguments.Count];
+                for (var i = 0; i < args.Length; i++)
+                {
+                    var argument = node.Arguments[i];
+                    args[i] = argument is NewArrayExpression || !CanBeNull(argument.Type) ? Visit(argument) : NullPropagating(argument);
+                }
+
+                return node.Update(null, args);
             }
 
             var target = Visit(node.Object);
@@ -102,6 +117,12 @@ internal static class MemberPath
 
             return node.Update(isSafeOnNullable ? target : Checked(target), Visit(node.Arguments));
         }
+
+        // params de funções escalares (Concat(a, b, c)): cada elemento é um argumento independente.
+        protected override Expression VisitNewArray(NewArrayExpression node)
+            => node.NodeType == ExpressionType.NewArrayInit
+                ? node.Update([.. node.Expressions.Select(e => CanBeNull(e.Type) ? NullPropagating(e) : Visit(e))])
+                : base.VisitNewArray(node);
 
         protected override Expression VisitLambda<TDelegate>(Expression<TDelegate> node) => node;
 
@@ -117,6 +138,21 @@ internal static class MemberPath
 
         protected override Expression VisitConditional(ConditionalExpression node)
             => node.Update(Visit(node.Test), node.IfTrue, node.IfFalse);
+
+        // Avalia a expressão em um bloco próprio: se um objeto intermediário for nulo, o bloco vale null
+        // (em vez de abandonar a coluna inteira).
+        private static Expression NullPropagating(Expression argument)
+        {
+            var label = Expression.Label(argument.Type, "argument");
+            var inner = new NullSafeRewriter(label);
+            var body = inner.Visit(argument);
+            if (inner.Statements.Count == 0)
+            {
+                return body;
+            }
+
+            return Expression.Block(argument.Type, inner.Variables, [.. inner.Statements, Expression.Label(label, body)]);
+        }
 
         private ParameterExpression Checked(Expression value)
         {

@@ -151,6 +151,53 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     public Query<T> LessThanColumn(Expression<Func<T, TProp>> other)
         => CompareColumns(other, static (a, b) => Comparers<TProp>.Default.Compare(a, b) < 0, "<");
 
+    /// <summary>
+    /// <c>coluna IS DISTINCT FROM valor</c>: diferença em que <c>NULL</c> é igual a <c>NULL</c>. Nunca é <c>UNKNOWN</c>.
+    /// Com <see cref="Not"/>: <c>IS NOT DISTINCT FROM</c>.
+    /// </summary>
+    /// <param name="value">Valor comparado (pode ser <see langword="null"/>).</param>
+    /// <returns>A consulta com a condição.</returns>
+    public Query<T> IsDistinctFrom(TProp value) => Distinct(Maybe<TProp>.Some(value), SqlLiteral.Format(value), distinct: true);
+
+    /// <summary><c>coluna IS NOT DISTINCT FROM valor</c>: igualdade em que <c>NULL</c> é igual a <c>NULL</c>. Nunca é <c>UNKNOWN</c>.</summary>
+    /// <param name="value">Valor comparado (pode ser <see langword="null"/>).</param>
+    /// <returns>A consulta com a condição.</returns>
+    public Query<T> IsNotDistinctFrom(TProp value) => Distinct(Maybe<TProp>.Some(value), SqlLiteral.Format(value), distinct: false);
+
+    /// <summary><c>coluna IS DISTINCT FROM outra_coluna</c>.</summary>
+    /// <param name="other">Outra coluna da mesma linha.</param>
+    /// <returns>A consulta com a condição.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    public Query<T> IsDistinctFromColumn(Expression<Func<T, TProp>> other) => DistinctColumn(other, distinct: true);
+
+    /// <summary><c>coluna IS NOT DISTINCT FROM outra_coluna</c>.</summary>
+    /// <param name="other">Outra coluna da mesma linha.</param>
+    /// <returns>A consulta com a condição.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    public Query<T> IsNotDistinctFromColumn(Expression<Func<T, TProp>> other) => DistinctColumn(other, distinct: false);
+
+    /// <summary>
+    /// <c>coluna operador ANY (v1, v2, ...)</c>: verdadeiro se a comparação vale para algum valor (um <c>OR</c> de comparações).
+    /// Lista vazia dá <c>FALSE</c>; sem acerto e com algum <c>NULL</c> (na coluna ou na lista) dá <c>UNKNOWN</c>.
+    /// </summary>
+    /// <remarks>A sequência (por exemplo, outra consulta usada como subconsulta) é materializada agora.</remarks>
+    /// <param name="comparison">Operador de comparação.</param>
+    /// <param name="values">Valores ou subconsulta.</param>
+    /// <returns>A consulta com a condição.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="values"/> é nulo.</exception>
+    public Query<T> Any(SqlComparison comparison, IEnumerable<TProp> values) => Quantified(comparison, values, all: false);
+
+    /// <summary>
+    /// <c>coluna operador ALL (v1, v2, ...)</c>: verdadeiro se a comparação vale para todos os valores (um <c>AND</c> de comparações).
+    /// Lista vazia dá <c>TRUE</c>, mesmo com a coluna nula, como no SQL.
+    /// </summary>
+    /// <remarks>A sequência (por exemplo, outra consulta usada como subconsulta) é materializada agora.</remarks>
+    /// <param name="comparison">Operador de comparação.</param>
+    /// <param name="values">Valores ou subconsulta.</param>
+    /// <returns>A consulta com a condição.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="values"/> é nulo.</exception>
+    public Query<T> All(SqlComparison comparison, IEnumerable<TProp> values) => Quantified(comparison, values, all: true);
+
     /// <inheritdoc/>
     public Query<T> Satisfies(IValueOperator<TProp> op)
     {
@@ -172,6 +219,58 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
 
     private Query<T> CompareColumns(Expression<Func<T, TProp>> other, Func<TProp, TProp, bool> relation, string symbol)
         => _query.Combine(_op, new ColumnComparisonPredicate<T, TProp>(_column, _query.Column(other), relation, symbol, _negated));
+
+    private Query<T> Distinct(Maybe<TProp> value, string text, bool distinct)
+    {
+        var isDistinct = distinct != _negated;
+        var column = _column;
+        return Row(
+            row => SqlComparer.IsNotDistinct(column.Get(row), value) != isDistinct,
+            $"{_column.Name} IS {(isDistinct ? string.Empty : "NOT ")}DISTINCT FROM {text}");
+    }
+
+    private Query<T> DistinctColumn(Expression<Func<T, TProp>> other, bool distinct)
+    {
+        var right = _query.Column(other);
+        var isDistinct = distinct != _negated;
+        var left = _column;
+        return Row(
+            row => SqlComparer.IsNotDistinct(left.Get(row), right.Get(row)) != isDistinct,
+            $"{_column.Name} IS {(isDistinct ? string.Empty : "NOT ")}DISTINCT FROM {right.Name}");
+    }
+
+    private Query<T> Quantified(SqlComparison comparison, IEnumerable<TProp> values, bool all)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        var list = values.ToArray();
+        var column = _column;
+        var negated = _negated;
+
+        SqlBool Test(T row)
+        {
+            var value = column.Get(row);
+
+            // ANY começa em FALSE e acumula com OR; ALL começa em TRUE e acumula com AND.
+            var result = SqlBool.FromBoolean(all);
+            foreach (var item in list)
+            {
+                var step = SqlComparer.Compare(value, comparison, item);
+                result = all ? result & step : result | step;
+                if (all ? result.IsFalse : result.IsTrue)
+                {
+                    break;
+                }
+            }
+
+            return negated ? !result : result;
+        }
+
+        var text = $"{_column.Name} {SqlComparer.Symbol(comparison)} {(all ? "ALL" : "ANY")} {SqlLiteral.FormatList(list)}";
+        return _query.Combine(_op, new RowPredicate<T>(Test, negated ? "NOT " + text : text));
+    }
+
+    private Query<T> Row(Func<T, bool> test, string description)
+        => _query.Combine(_op, new RowPredicate<T>(row => SqlBool.FromBoolean(test(row)), description));
 
     private Query<T> Unknown(string description)
         => _query.Combine(_op, new UnknownPredicate<T>(_negated ? $"NOT {_column.Name} {description}" : $"{_column.Name} {description}"));

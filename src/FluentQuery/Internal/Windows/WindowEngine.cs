@@ -25,7 +25,10 @@ internal static class WindowEngine
 
         foreach (var indexes in Partitions(items, keys, partitionBy, descending, nulls))
         {
-            var partition = new WindowPartition<T>(Array.ConvertAll(indexes, i => items[i]), (a, b) => IsPeer(keys[indexes[a]], keys[indexes[b]]));
+            var partition = new WindowPartition<T>(
+                Array.ConvertAll(indexes, i => items[i]),
+                (a, b) => IsPeer(keys[indexes[a]], keys[indexes[b]]),
+                RangeKey<TOrder>.Converter is { } convert ? position => keys[indexes[position]] is { HasValue: true } k ? convert(k.Value) : null : null);
             Scatter(function, partition.Count, function.Compute(partition), indexes, values);
         }
 

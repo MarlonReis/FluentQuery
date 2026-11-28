@@ -4,6 +4,30 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Fase 3: cobertura SQL (itens 4.1 a 4.7)
+
+Mapa completo em `docs/cobertura-sql.md`; decisões no ADR 0009.
+
+#### Adicionado
+- Operadores: `SimilarTo` (tempo linear, imune a ReDoS), `IsDistinctFrom`/`IsNotDistinctFrom` (valor e coluna),
+  `Any`/`All` com `SqlComparison` sobre listas ou subconsultas.
+- `FluentQuery.Functions.SqlFunctions` com 34 funções escalares (texto, números, nulos, datas) e `DatePart`.
+- 18 agregações novas em `Aggregators` (estatísticas, percentis, moda, `STRING_AGG`, `ARRAY_AGG`, booleanas, bit a bit,
+  `COUNT(*)`, `ANY_VALUE`), `.Filter`/`.Distinct` e `Aggregate(col, agg, filter)` (`FILTER (WHERE ...)`);
+  `AggregateWith` para grupos.
+- `GroupingSets`, `Rollup` e `Cube` (1 a 3 colunas) com `GroupingRow` e `GroupingId`.
+- `InnerJoinUsing`, `LeftJoinUsing`, `NaturalJoin`, `CrossApply`, `OuterApply` e `AsScalar`.
+- `IntersectAll`, `ExceptAll`, `Query.WithRecursive` e `Query.WithRecursiveDistinct`.
+- Frames de janela (`WindowFrame`, `FrameBound`, `FrameUnit`, `FrameExclusion`), `WithAggregate`, `FirstValue`, `LastValue`,
+  `NthValue`, `Ntile`, `PercentRank`, `CumeDist`, janelas nomeadas (`WindowSpec`) e `WindowPartition.FrameIndexes`.
+- `Pivot`/`PivotRow`, `Unpivot`, `Query.GenerateSeries`, `TakeWithTies` e `Sample` (`TABLESAMPLE BERNOULLI`).
+- Paridade com o SQLite: de 70 para 135 casos. Total: 343 testes.
+
+#### Alterado
+- **Quebra:** em métodos estáticos usados numa coluna (funções escalares), um caminho nulo dentro de um argumento
+  anulável passa `null` àquele argumento, em vez de anular a coluna inteira (ADR 0009, item 2).
+- `Aggregate` ganhou sobrecargas para colunas anuláveis de tipos de valor (`decimal?` com `Aggregators.Sum<decimal>()`).
+
 ### Fase 2: lógica de três valores e NULL
 
 #### Adicionado

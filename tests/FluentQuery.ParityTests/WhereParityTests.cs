@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
+using static FluentQuery.Functions.SqlFunctions;
 
 namespace FluentQuery.ParityTests;
 
@@ -59,6 +60,30 @@ public sealed class WhereParityTests(SqliteFixture fixture) : IClassFixture<Sqli
         ["S NOT LIKE 'x%'"] = q => q.Where(r => r.S).Not().Like("x%"),
         ["NOT (S LIKE '_')"] = q => q.AndNotGroup(g => g.Where(r => r.S).Like("_")),
         ["S > 'x'"] = q => q.Where(r => r.S).GreaterThan("x"),
+
+        // IS [NOT] DISTINCT FROM: no SQLite, "a IS b" e "a IS NOT b".
+        ["A IS B"] = q => q.Where(r => r.A).IsNotDistinctFromColumn(r => r.B),
+        ["A IS NOT B"] = q => q.Where(r => r.A).IsDistinctFromColumn(r => r.B),
+        ["A IS 1"] = q => q.Where(r => r.A).IsNotDistinctFrom(1),
+        ["A IS NOT 1"] = q => q.Where(r => r.A).IsDistinctFrom(1),
+        ["NOT (A IS NOT 1)"] = q => q.Where(r => r.A).Not().IsDistinctFrom(1),
+        ["A IS NOT NULL AND A IS NOT 2"] = q => q.Where(r => r.A).IsDistinctFrom(null).And(r => r.A).IsDistinctFrom(2),
+
+        // Funções escalares: NULL entra, NULL sai.
+        ["upper(S) = 'X'"] = q => q.Where(r => Upper(r.S)).EqualTo("X"),
+        ["lower(S) = 'x'"] = q => q.Where(r => Lower(r.S)).EqualTo("x"),
+        ["length(S) > 1"] = q => q.Where(r => Length(r.S)).GreaterThan(1),
+        ["length(S) = 0"] = q => q.Where(r => Length(r.S)).EqualTo(0),
+        ["substr(S, 2, 1) = 'y'"] = q => q.Where(r => Substring(r.S, 2, 1)).EqualTo("y"),
+        ["replace(S, 'x', 'z') = 'zy'"] = q => q.Where(r => Replace(r.S, "x", "z")).EqualTo("zy"),
+        ["instr(S, 'y') = 2"] = q => q.Where(r => Position("y", r.S)).EqualTo(2),
+        ["S || 'a' = 'xa'"] = q => q.Where(r => Concat(r.S, "a")).EqualTo("xa"),
+        ["coalesce(A, B) = 2"] = q => q.Where(r => Coalesce(r.A, r.B)).EqualTo(2),
+        ["coalesce(A, B, 0) = 0"] = q => q.Where(r => Coalesce(r.A, r.B, 0)).EqualTo(0),
+        ["nullif(A, 1) IS NULL"] = q => q.Where(r => NullIf(r.A, 1)).IsNull(),
+        ["abs(A - B) = 1"] = q => q.Where(r => Abs(r.A - r.B)).EqualTo(1),
+        ["A % 2 = 1"] = q => q.Where(r => Mod(r.A, 2)).EqualTo(1),
+        ["trim(' ' || S || ' ') = 'xy'"] = q => q.Where(r => Trim(Concat(" ", r.S, " "))).EqualTo("xy"),
     };
 
     public static TheoryData<string> Where => [.. Cases.Keys];

@@ -31,6 +31,67 @@ public sealed partial class Query<T>
         return Derive(WindowEngine.Run(AsEnumerable(), function, order, partitionBy, descending, nulls), "OVER (ORDER BY " + order.Name + ")");
     }
 
+    /// <summary>Aplica uma função de janela sobre uma janela nomeada (<see cref="WindowSpec{T, TOrder}"/>).</summary>
+    /// <typeparam name="TOrder">Tipo da chave de ordenação da janela.</typeparam>
+    /// <typeparam name="TResult">Tipo do valor calculado.</typeparam>
+    /// <param name="function">Função de janela.</param>
+    /// <param name="window">Janela nomeada.</param>
+    /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public Query<(T Item, TResult Value)> WithWindow<TOrder, TResult>(IWindowFunction<T, TResult> function, WindowSpec<T, TOrder> window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return WithWindow(function, window.OrderBy, window.PartitionBy, window.Descending, window.Nulls);
+    }
+
+    /// <summary>
+    /// <c>agregação(valor) OVER (PARTITION BY ... ORDER BY ... frame)</c>: atalho para
+    /// <see cref="WindowFunctions.Aggregate{T, TValue, TResult}(Func{T, TValue}, IAggregator{TValue, TResult}, WindowFrame?)"/>
+    /// que deixa o compilador inferir os tipos.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// // Média móvel de 7 dias por loja:
+    /// vendas.WithAggregate(v =&gt; v.Valor, Aggregators.Average&lt;decimal&gt;(), v =&gt; v.Dia,
+    ///     WindowFrame.Range(FrameBound.Preceding(6), FrameBound.CurrentRow), partitionBy: v =&gt; v.Loja);
+    /// </code>
+    /// </example>
+    /// <typeparam name="TValue">Tipo dos valores.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <typeparam name="TOrder">Tipo da chave de ordenação.</typeparam>
+    /// <param name="value">Valor de cada linha (nulos são ignorados).</param>
+    /// <param name="aggregator">Agregação.</param>
+    /// <param name="orderBy">ORDER BY da janela.</param>
+    /// <param name="frame">Frame; padrão: <see cref="WindowFrame.Default"/>.</param>
+    /// <param name="partitionBy">PARTITION BY (opcional).</param>
+    /// <param name="descending">Ordem decrescente.</param>
+    /// <param name="nulls">Posição dos nulos.</param>
+    /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
+    public Query<(T Item, TResult Value)> WithAggregate<TValue, TResult, TOrder>(
+        Func<T, TValue> value, IAggregator<TValue, TResult> aggregator, Expression<Func<T, TOrder>> orderBy, WindowFrame? frame = null,
+        Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
+        => WithWindow(WindowFunctions.Aggregate(value, aggregator, frame), orderBy, partitionBy, descending, nulls);
+
+    /// <summary>Como <see cref="WithAggregate{TValue, TResult, TOrder}(Func{T, TValue}, IAggregator{TValue, TResult}, Expression{Func{T, TOrder}}, WindowFrame?, Func{T, object?}?, bool, NullOrdering)"/>, para valores anuláveis.</summary>
+    /// <typeparam name="TValue">Tipo dos valores, sem o <c>?</c>.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <typeparam name="TOrder">Tipo da chave de ordenação.</typeparam>
+    /// <param name="value">Valor de cada linha (nulos são ignorados).</param>
+    /// <param name="aggregator">Agregação.</param>
+    /// <param name="orderBy">ORDER BY da janela.</param>
+    /// <param name="frame">Frame; padrão: <see cref="WindowFrame.Default"/>.</param>
+    /// <param name="partitionBy">PARTITION BY (opcional).</param>
+    /// <param name="descending">Ordem decrescente.</param>
+    /// <param name="nulls">Posição dos nulos.</param>
+    /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
+    public Query<(T Item, TResult Value)> WithAggregate<TValue, TResult, TOrder>(
+        Func<T, TValue?> value, IAggregator<TValue, TResult> aggregator, Expression<Func<T, TOrder>> orderBy, WindowFrame? frame = null,
+        Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
+        where TValue : struct
+        => WithWindow(WindowFunctions.Aggregate(value, aggregator, frame), orderBy, partitionBy, descending, nulls);
+
     /// <summary>ROW_NUMBER() OVER (...).</summary>
     /// <typeparam name="TOrder">Tipo da chave de ordenação.</typeparam>
     /// <param name="orderBy">ORDER BY da janela.</param>

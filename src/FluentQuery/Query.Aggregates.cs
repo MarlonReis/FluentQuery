@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Numerics;
 using FluentQuery.Internal.Aggregation;
@@ -16,12 +18,38 @@ public sealed partial class Query<T>
     /// <returns>Resultado da agregação.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
     public TResult Aggregate<TProp, TResult>(Expression<Func<T, TProp>> column, IAggregator<TProp, TResult> aggregator)
+        => AggregateRows(AsEnumerable(), column, aggregator);
+
+    /// <summary>Como <see cref="Aggregate{TProp, TResult}(Expression{Func{T, TProp}}, IAggregator{TProp, TResult})"/>, para colunas anuláveis (<c>decimal?</c> com <c>Aggregators.Sum&lt;decimal&gt;()</c>).</summary>
+    /// <typeparam name="TProp">Tipo da coluna, sem o <c>?</c>.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="column">Coluna anulável.</param>
+    /// <param name="aggregator">Agregação sobre os valores não nulos.</param>
+    /// <returns>Resultado da agregação.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public TResult Aggregate<TProp, TResult>(Expression<Func<T, TProp?>> column, IAggregator<TProp, TResult> aggregator)
+        where TProp : struct
+        => AggregateRows(AsEnumerable(), column, new NullableAdapter<TProp, TResult>(aggregator ?? throw new ArgumentNullException(nameof(aggregator))));
+
+    /// <summary>Como o <c>Aggregate</c> com <c>FILTER</c>, para colunas anuláveis.</summary>
+    /// <typeparam name="TProp">Tipo da coluna, sem o <c>?</c>.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="column">Coluna anulável.</param>
+    /// <param name="aggregator">Agregação sobre os valores não nulos.</param>
+    /// <param name="filter">Condição do <c>FILTER</c>.</param>
+    /// <returns>Resultado da agregação.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public TResult Aggregate<TProp, TResult>(Expression<Func<T, TProp?>> column, IAggregator<TProp, TResult> aggregator, Func<Query<T>, Query<T>> filter)
+        where TProp : struct
+        => Aggregate(column, new NullableAdapter<TProp, TResult>(aggregator ?? throw new ArgumentNullException(nameof(aggregator))), filter);
+
+    private TResult AggregateRows<TProp, TResult>(IEnumerable<T> rows, Expression<Func<T, TProp>> column, IAggregator<TProp, TResult> aggregator)
     {
         ArgumentNullException.ThrowIfNull(aggregator);
         var accessor = Column(column);
         var accumulator = aggregator.CreateAccumulator();
 
-        foreach (var row in AsEnumerable())
+        foreach (var row in rows)
         {
             var value = accessor.Get(row);
             if (value.HasValue)
@@ -31,6 +59,32 @@ public sealed partial class Query<T>
         }
 
         return accumulator.Result;
+    }
+
+    /// <summary>
+    /// <c>agregação(coluna) FILTER (WHERE condição)</c>: agrega só as linhas em que a condição é <c>TRUE</c>
+    /// (a condição usa a mesma linguagem do <c>WHERE</c>, com lógica de três valores).
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// var folhaTi = q.Aggregate(f =&gt; f.Salario, Aggregators.Sum&lt;decimal&gt;(), w =&gt; w.Where(f =&gt; f.Departamento!.Nome).EqualTo("TI"));
+    /// </code>
+    /// </example>
+    /// <typeparam name="TProp">Tipo da coluna.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="column">Coluna.</param>
+    /// <param name="aggregator">Agregação.</param>
+    /// <param name="filter">Condição do <c>FILTER</c>, montada a partir de uma consulta vazia.</param>
+    /// <returns>Resultado da agregação.</returns>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    public TResult Aggregate<TProp, TResult>(Expression<Func<T, TProp>> column, IAggregator<TProp, TResult> aggregator, Func<Query<T>, Query<T>> filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var keep = filter(Empty()).ToPredicate();
+
+        // O FILTER vale para a consulta inteira: não pode entrar na árvore do WHERE, onde a precedência
+        // do AND o ligaria só ao último termo de um OR.
+        return AggregateRows(AsEnumerable().Where(keep), column, aggregator);
     }
 
     /// <summary>Agrega as próprias linhas (por exemplo, <c>COUNT(*)</c> ou uma agregação sobre a linha inteira).</summary>

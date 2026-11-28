@@ -53,6 +53,48 @@ public sealed partial class Query<T>
         return Derive(AsEnumerable().Except(other, comparer ?? Comparers<T>.Equality), "EXCEPT");
     }
 
+    /// <summary>
+    /// <c>INTERSECT ALL</c>: mantém duplicados. Uma linha que aparece <c>m</c> vezes aqui e <c>n</c> vezes na outra
+    /// sequência aparece <c>min(m, n)</c> vezes, na ordem desta consulta. <c>NULL</c> é igual a <c>NULL</c>.
+    /// </summary>
+    /// <param name="other">Outra sequência.</param>
+    /// <param name="comparer">Comparador de igualdade opcional.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    public Query<T> IntersectAll(IEnumerable<T> other, IEqualityComparer<T>? comparer = null)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        var equality = comparer ?? Comparers<T>.Equality;
+        return Derive(MultisetRows(other, equality, keepWhenTaken: true), "INTERSECT ALL");
+    }
+
+    /// <summary>
+    /// <c>EXCEPT ALL</c>: mantém duplicados. Uma linha que aparece <c>m</c> vezes aqui e <c>n</c> vezes na outra
+    /// sequência aparece <c>max(m − n, 0)</c> vezes, na ordem desta consulta.
+    /// </summary>
+    /// <param name="other">Outra sequência.</param>
+    /// <param name="comparer">Comparador de igualdade opcional.</param>
+    /// <returns>Nova consulta.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    public Query<T> ExceptAll(IEnumerable<T> other, IEqualityComparer<T>? comparer = null)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        var equality = comparer ?? Comparers<T>.Equality;
+        return Derive(MultisetRows(other, equality, keepWhenTaken: false), "EXCEPT ALL");
+    }
+
+    private IEnumerable<T> MultisetRows(IEnumerable<T> other, IEqualityComparer<T> comparer, bool keepWhenTaken)
+    {
+        var counts = new Multiset<T>(other, comparer);
+        foreach (var row in AsEnumerable())
+        {
+            if (counts.TryTake(row) == keepWhenTaken)
+            {
+                yield return row;
+            }
+        }
+    }
+
     /// <summary>INSERT funcional: nova consulta com <paramref name="item"/> no fim (a fonte não muda).</summary>
     /// <param name="item">Linha acrescentada.</param>
     /// <returns>Nova consulta.</returns>

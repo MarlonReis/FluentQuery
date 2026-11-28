@@ -60,4 +60,103 @@ public static class WindowFunctions
     /// <exception cref="ArgumentNullException">Quando <paramref name="value"/> é nulo.</exception>
     public static IWindowFunction<T, TNumber> RunningTotal<T, TNumber>(Func<T, TNumber> value) where TNumber : INumber<TNumber>
         => new RunningTotalFunction<T, TNumber>(value);
+
+    /// <summary>
+    /// <c>agregação(valor) OVER (... frame)</c>: qualquer <see cref="IAggregator{TValue, TResult}"/> sobre o frame de cada
+    /// linha (valores nulos são ignorados). Sem frame, usa <see cref="WindowFrame.Default"/>, como o SQL.
+    /// </summary>
+    /// <example><c>WindowFunctions.Aggregate(v =&gt; v.Valor, Aggregators.Sum&lt;decimal&gt;(), WindowFrame.Rows(FrameBound.Preceding(6), FrameBound.CurrentRow))</c></example>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <typeparam name="TValue">Tipo dos valores.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="value">Valor de cada linha.</param>
+    /// <param name="aggregator">Agregação.</param>
+    /// <param name="frame">Frame; padrão: <see cref="WindowFrame.Default"/>.</param>
+    /// <returns>A função.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="value"/> ou <paramref name="aggregator"/> é nulo.</exception>
+    public static IWindowFunction<T, TResult> Aggregate<T, TValue, TResult>(Func<T, TValue> value, IAggregator<TValue, TResult> aggregator, WindowFrame? frame = null)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(aggregator);
+        return new FramedAggregateFunction<T, TValue, TResult>(r => Maybe<TValue>.Some(value(r)), aggregator, frame ?? WindowFrame.Default);
+    }
+
+    /// <summary>Como <see cref="Aggregate{T, TValue, TResult}(Func{T, TValue}, IAggregator{TValue, TResult}, WindowFrame?)"/>, para valores anuláveis.</summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <typeparam name="TValue">Tipo dos valores, sem o <c>?</c>.</typeparam>
+    /// <typeparam name="TResult">Tipo do resultado.</typeparam>
+    /// <param name="value">Valor de cada linha.</param>
+    /// <param name="aggregator">Agregação.</param>
+    /// <param name="frame">Frame; padrão: <see cref="WindowFrame.Default"/>.</param>
+    /// <returns>A função.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="value"/> ou <paramref name="aggregator"/> é nulo.</exception>
+    public static IWindowFunction<T, TResult> Aggregate<T, TValue, TResult>(Func<T, TValue?> value, IAggregator<TValue, TResult> aggregator, WindowFrame? frame = null)
+        where TValue : struct
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(aggregator);
+        return new FramedAggregateFunction<T, TValue, TResult>(r => value(r) is { } v ? Maybe<TValue>.Some(v) : Maybe<TValue>.Null, aggregator, frame ?? WindowFrame.Default);
+    }
+
+    /// <summary><c>FIRST_VALUE(valor) OVER (... frame)</c>: o valor da primeira linha do frame (ausente se o frame é vazio).</summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <typeparam name="TValue">Tipo do valor.</typeparam>
+    /// <param name="value">Valor lido.</param>
+    /// <param name="frame">Frame; padrão: <see cref="WindowFrame.Default"/>.</param>
+    /// <returns>A função.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="value"/> é nulo.</exception>
+    public static IWindowFunction<T, Maybe<TValue>> FirstValue<T, TValue>(Func<T, TValue> value, WindowFrame? frame = null) => NthValue(value, 1, frame);
+
+    /// <summary>
+    /// <c>LAST_VALUE(valor) OVER (... frame)</c>. Atenção: com o frame padrão, a última linha do frame é a atual
+    /// (ou seu último par); para o último da partição use <see cref="WindowFrame.EntirePartition"/>.
+    /// </summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <typeparam name="TValue">Tipo do valor.</typeparam>
+    /// <param name="value">Valor lido.</param>
+    /// <param name="frame">Frame; padrão: <see cref="WindowFrame.Default"/>.</param>
+    /// <returns>A função.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="value"/> é nulo.</exception>
+    public static IWindowFunction<T, Maybe<TValue>> LastValue<T, TValue>(Func<T, TValue> value, WindowFrame? frame = null)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return new FramedValueFunction<T, TValue>(value, 1, fromLast: true, frame ?? WindowFrame.Default);
+    }
+
+    /// <summary><c>NTH_VALUE(valor, n) OVER (... frame)</c>: o valor da n-ésima linha do frame (ausente se o frame tem menos linhas).</summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <typeparam name="TValue">Tipo do valor.</typeparam>
+    /// <param name="value">Valor lido.</param>
+    /// <param name="n">Posição no frame (a partir de 1).</param>
+    /// <param name="frame">Frame; padrão: <see cref="WindowFrame.Default"/>.</param>
+    /// <returns>A função.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="value"/> é nulo.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="n"/> é menor que 1.</exception>
+    public static IWindowFunction<T, Maybe<TValue>> NthValue<T, TValue>(Func<T, TValue> value, int n, WindowFrame? frame = null)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentOutOfRangeException.ThrowIfLessThan(n, 1);
+        return new FramedValueFunction<T, TValue>(value, n, fromLast: false, frame ?? WindowFrame.Default);
+    }
+
+    /// <summary><c>NTILE(n)</c>: divide a partição em <paramref name="buckets"/> faixas de tamanho quase igual (1 a n).</summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <param name="buckets">Quantidade de faixas (≥ 1).</param>
+    /// <returns>A função.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="buckets"/> é menor que 1.</exception>
+    public static IWindowFunction<T, int> Ntile<T>(int buckets)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(buckets, 1);
+        return new DelegateWindowFunction<T, int>(p => DistributionFunction.Ntile(p, buckets));
+    }
+
+    /// <summary><c>PERCENT_RANK()</c>: <c>(RANK − 1) / (linhas − 1)</c>, entre 0 e 1.</summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <returns>A função.</returns>
+    public static IWindowFunction<T, double> PercentRank<T>() => new DelegateWindowFunction<T, double>(DistributionFunction.PercentRank);
+
+    /// <summary><c>CUME_DIST()</c>: fração das linhas até o último par da linha atual, entre 0 (exclusive) e 1.</summary>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <returns>A função.</returns>
+    public static IWindowFunction<T, double> CumeDist<T>() => new DelegateWindowFunction<T, double>(DistributionFunction.CumeDist);
 }

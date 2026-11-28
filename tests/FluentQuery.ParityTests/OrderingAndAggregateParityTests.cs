@@ -39,6 +39,12 @@ public sealed class OrderingAndAggregateParityTests(SqliteFixture fixture) : ICl
         ["AVG(A) WHERE A IS NULL"] = q => q.Where(r => r.A).IsNull().AverageAsDouble(r => r.A),
         ["MIN(A)"] = q => q.Min(r => r.A).GetValueOrDefault(),
         ["MAX(B)"] = q => q.Max(r => r.B).GetValueOrDefault(),
+        ["SUM(A) FILTER (WHERE B > 1)"] = q => q.Aggregate(r => r.A, Aggregators.Sum<int>(), w => w.Where(r => r.B).GreaterThan(1)),
+        ["COUNT(*) FILTER (WHERE A IS NULL OR B = 2)"] = q => q.Aggregate(r => r.Id, Aggregators.Count<int>(), w => w.Where(r => r.A).IsNull().Or(r => r.B).EqualTo(2)),
+        ["COUNT(A) FILTER (WHERE NOT (B > 1))"] = q => q.Aggregate(r => r.A, Aggregators.Count<int>(), w => w.AndNotGroup(g => g.Where(r => r.B).GreaterThan(1))),
+        ["SUM(DISTINCT B)"] = q => q.Aggregate(r => r.B, Aggregators.Sum<int>().Distinct()),
+        ["AVG(DISTINCT A)"] = q => q.Aggregate(r => r.A, Aggregators.AverageAsDouble<int>().Distinct()),
+        ["MAX(A) FILTER (WHERE S LIKE 'x%')"] = q => q.Aggregate(r => r.A, Aggregators.Max<int>(), w => w.Where(r => r.S).Like("x%")).GetValueOrDefault(),
         ["MAX(B) WHERE Id > 99"] = q => q.Where(r => r.Id).GreaterThan(99).Max(r => r.B).GetValueOrDefault(),
     };
 

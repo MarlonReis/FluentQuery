@@ -1,4 +1,5 @@
 using System;
+using FluentQuery.Internal;
 using FluentQuery.Internal.Operators;
 using FluentQuery.Internal.Text;
 
@@ -28,6 +29,32 @@ public static class StringConditionExtensions
     /// <exception cref="FormatException">Quando o padrão termina com o caractere de escape.</exception>
     public static Query<T> ILike<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
         => LikeCore(condition, pattern, escape, ignoreCase: true);
+
+    /// <summary>
+    /// <c>coluna SIMILAR TO padrão [ESCAPE c]</c> (SQL:1999): <c>%</c> e <c>_</c> como no LIKE, mais <c>|</c>, <c>*</c>,
+    /// <c>+</c>, <c>?</c>, <c>{m,n}</c>, <c>( )</c> e <c>[ ]</c> como em expressões regulares. O padrão casa o texto inteiro
+    /// e diferencia maiúsculas.
+    /// </summary>
+    /// <remarks>Executa em tempo linear (<see cref="System.Text.RegularExpressions.RegexOptions.NonBacktracking"/>), imune a ReDoS.</remarks>
+    /// <example>
+    /// <code>
+    /// q.Where(p =&gt; p.Codigo).SimilarTo("(AB|CD)[0-9]{3}");   // AB123, CD999...
+    /// </code>
+    /// </example>
+    /// <typeparam name="T">Tipo das linhas.</typeparam>
+    /// <param name="condition">Condição sobre uma coluna de texto.</param>
+    /// <param name="pattern">Padrão SIMILAR TO.</param>
+    /// <param name="escape">Caractere de escape opcional.</param>
+    /// <returns>A consulta com a condição.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
+    /// <exception cref="FormatException">Quando o padrão é inválido.</exception>
+    public static Query<T> SimilarTo<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        var regex = SimilarToPattern.Compile(pattern, escape, condition.Options.RegexTimeout);
+        var text = "SIMILAR TO " + SqlLiteral.Format(pattern) + (escape is { } e ? $" ESCAPE '{e}'" : string.Empty);
+        return condition.Satisfies(new DelegateOperator<string?>(v => regex.IsMatch(v!), text));
+    }
 
     /// <summary><c>coluna LIKE 'prefixo%'</c>.</summary>
     /// <typeparam name="T">Tipo das linhas.</typeparam>

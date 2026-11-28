@@ -1,0 +1,12 @@
+$ dotnet build -warnaserror --no-incremental
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:11.95
+
+$ dotnet test --collect:"XPlat Code Coverage"
+Passed!  - Failed:     0, Passed:    20, Skipped:     0, Total:    20, Duration: 104 ms - FluentQuery.ArchitectureTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   135, Skipped:     0, Total:   135, Duration: 427 ms - FluentQuery.ParityTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   188, Skipped:     0, Total:   188, Duration: 1 s - FluentQuery.Tests.dll (net8.0)
+
+Cobertura (FluentQuery.Tests, coverlet): linhas 98,0%, ramos 94,6%
