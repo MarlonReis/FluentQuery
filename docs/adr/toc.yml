@@ -28,3 +28,5 @@
   href: 0014-leitura-de-json.md
 - name: "ADR 0015: leitor de CSV próprio, em streaming"
   href: 0015-leitura-de-csv.md
+- name: "ADR 0016: mapeamento de CSV para tipos"
+  href: 0016-mapeamento-de-csv.md

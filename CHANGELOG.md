@@ -4,6 +4,26 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### JSON e CSV, Fase 4: mapeamento de CSV
+
+Decisões no ADR 0016.
+
+#### Adicionado
+- Quatro caminhos de mapeamento, todos seguros para trimming e testados no Native AOT:
+  - `CsvSource.As(Func<CsvRecord, T>)`: delegate sobre o registro atual.
+  - `As(CsvMap<T>)`: `CsvMap.For<T>(m => m.Column(...).Reads(...))`.
+  - `AsRecord<T>()`, para tipos que implementam `ICsvRecord<T>`.
+  - `As<T>()`, por reflexão com `[DynamicallyAccessedMembers]`.
+- `CsvRecord`: campos por nome e posição, `HasColumn`, `GetSpan` sem cópia e `Get<T>`.
+- `[CsvColumn("nome")]` e `[CsvColumn(Index = n)]` em propriedades e parâmetros de construtor.
+- Reflexão:
+  - Usa o construtor com mais parâmetros que casam com colunas, aceitando parâmetros opcionais.
+  - Depois preenche as propriedades `set`/`init`. Structs são aceitas.
+  - Sem cabeçalho, segue a ordem dos parâmetros.
+  - Colunas ausentes são erro antes da primeira linha.
+- Erros de conversão e exceções de construtor ou delegate são erros de linha, sujeitos a `Skip`.
+- 93 testes por alvo em `FluentQuery.Csv.Tests`.
+
 ### JSON e CSV, Fase 3: leitura de CSV
 
 Decisões no ADR 0015.

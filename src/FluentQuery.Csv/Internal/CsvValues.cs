@@ -28,6 +28,18 @@ internal static class CsvValues
         return target.IsEnum || Supported.Contains(target);
     }
 
+    /// <summary>Converte o campo ou lança: <see cref="NotSupportedException"/> para tipo não aceito, erro de linha para valor inválido.</summary>
+    public static object? Read(Type type, string? text, CsvPosition at, CsvOptions options)
+    {
+        if (!IsSupported(type))
+        {
+            throw new NotSupportedException($"O tipo {type.Name} não é aceito numa coluna CSV.");
+        }
+
+        var problem = TryParse(type, text, options.Culture, out var value);
+        return problem is null ? value : throw CsvErrors.Row(problem, at, text, options);
+    }
+
     /// <summary>
     /// Converte <paramref name="text"/> para <paramref name="type"/>; devolve a descrição do problema, ou
     /// <see langword="null"/> quando deu certo.

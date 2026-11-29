@@ -113,18 +113,7 @@ public sealed class CsvRow : IReadOnlyDictionary<string, string?>
     public T Get<T>(int index)
     {
         var text = this[index];
-        if (!CsvValues.IsSupported(typeof(T)))
-        {
-            throw new NotSupportedException($"O tipo {typeof(T).Name} não é aceito numa coluna CSV.");
-        }
-
-        var problem = CsvValues.TryParse(typeof(T), text, _options.Culture, out var value);
-        if (problem is not null)
-        {
-            throw CsvErrors.Row(problem, new CsvPosition(LineNumber, RecordNumber, index, _header.NameAt(index)), text, _options);
-        }
-
-        return (T)value!;
+        return (T)CsvValues.Read(typeof(T), text, new CsvPosition(LineNumber, RecordNumber, index, _header.NameAt(index)), _options)!;
     }
 
     /// <summary>A coluna existe.</summary>

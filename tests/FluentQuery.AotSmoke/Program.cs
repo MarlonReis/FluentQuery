@@ -94,6 +94,9 @@ var vendas = CsvQuery.FromCsv(vendasCsv, new CsvOptions { Culture = CultureInfo.
 Confere("CSV com aspas", vendas.Select(r => r["valor"]).First(), "1,5");
 Confere("CSV com enum", vendas.Count(r => r.Get<Canal>("canal") == Canal.Loja), 1);
 Confere("CSV com decimal", vendas.Skip(1).Sum(r => r.Get<decimal>("valor")), 2m);
+Confere("CSV por reflexão (DAM)", CsvQuery.FromCsv("loja,valor,canal\nCentro,10,site\n").As<VendaCsv>().Single(), new VendaCsv("Centro", 10m, Canal.Site));
+var mapaCsv = CsvMap.For<VendaCsv>(m => m.Column("loja", v => v.Loja).Reads(r => new VendaCsv(r["loja"]!, 0m, Canal.Loja)));
+Confere("CSV com CsvMap", CsvQuery.FromCsv("loja\nSul\n").As(mapaCsv).Single().Loja, "Sul");
 
 if (falhas.Count > 0)
 {
@@ -133,6 +136,8 @@ internal sealed record Par(int A, int B) : IJsonDeserializable<Par>
 [JsonSerializable(typeof(Loja))]
 [JsonSerializable(typeof(int))]
 internal sealed partial class SmokeJson : JsonSerializerContext;
+
+internal sealed record VendaCsv(string Loja, decimal Valor, Canal Canal);
 
 internal enum Canal
 {

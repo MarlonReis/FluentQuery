@@ -13,13 +13,13 @@ internal delegate T CsvMapper<out T>(CsvParser parser, CsvHeader header);
 /// Os registros de um CSV lidos em streaming, já convertidos. Aplica o cabeçalho, o número de colunas, o limite de
 /// registros e o modo de linhas inválidas (<see cref="CsvOptions.OnInvalidRow"/>).
 /// </summary>
-internal sealed class CsvRecords<T>(CsvInput input, CsvOptions options, Func<CsvHeader, CsvMapper<T>> bind) : IEnumerable<T>
+internal sealed class CsvRecords<T>(CsvInput input, CsvOptions options, Func<CsvParser, CsvHeader, CsvMapper<T>> bind) : IEnumerable<T>
 {
     public IEnumerator<T> GetEnumerator() => new Enumerator(input, options, bind);
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    private sealed class Enumerator(CsvInput input, CsvOptions options, Func<CsvHeader, CsvMapper<T>> bind) : IEnumerator<T>
+    private sealed class Enumerator(CsvInput input, CsvOptions options, Func<CsvParser, CsvHeader, CsvMapper<T>> bind) : IEnumerator<T>
     {
         private readonly TextReader _reader = input.Open();
         private CsvParser? _parser;
@@ -79,10 +79,27 @@ internal sealed class CsvRecords<T>(CsvInput input, CsvOptions options, Func<Csv
             }
 
             _header ??= CsvHeader.Positional(parser.FieldCount);
-            _map ??= bind(_header);
+            _map ??= bind(parser, _header);
             CheckRecord(parser);
-            Current = _map(parser, _header);
+            Current = Map(parser);
             return true;
+        }
+
+        /// <summary>
+        /// Converte o registro; exceções de conversão do mapeamento de quem chamou viram erro de linha.
+        /// <see cref="ArgumentOutOfRangeException"/> e <see cref="ArgumentNullException"/> indicam erro de programação
+        /// (posição ou argumento errado) e passam direto, para não serem puladas em silêncio.
+        /// </summary>
+        private T Map(CsvParser parser)
+        {
+            try
+            {
+                return _map!(parser, _header!);
+            }
+            catch (Exception e) when (e is FormatException or OverflowException or InvalidCastException || e.GetType() == typeof(ArgumentException))
+            {
+                throw CsvErrors.Row($"O mapeamento para {typeof(T).Name} rejeitou o registro", parser.PositionOf(0), null, options, e);
+            }
         }
 
         private bool ReadHeader(CsvParser parser)
@@ -105,7 +122,7 @@ internal sealed class CsvRecords<T>(CsvInput input, CsvOptions options, Func<Csv
             }
 
             _header = parser.Header = CsvHeader.FromNames(names, parser.RecordLine, options);
-            _map = bind(_header);
+            _map = bind(parser, _header);
             return true;
         }
 

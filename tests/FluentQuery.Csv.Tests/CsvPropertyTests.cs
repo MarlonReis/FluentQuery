@@ -74,5 +74,21 @@ public class CsvPropertyTests
             return true;
         }).QuickCheckThrowOnFailure();
 
+    [Fact]
+    public void Reflection_RoundTrips_TypedRecords()
+        => Prop.ForAll(ArbMap.Default.ArbFor<(string?, int, decimal?)[]>(), linhas =>
+        {
+            var medidas = linhas.Select(l => new Medida(l.Item1 ?? "", l.Item2, l.Item3)).ToArray();
+            var texto = new StringBuilder("sensor,valor,fator\n");
+            foreach (var m in medidas)
+            {
+                texto.Append(Quote(m.Sensor, all: true)).Append(',')
+                    .Append(m.Valor.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(',')
+                    .Append(m.Fator?.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
+            }
+
+            return CsvQuery.FromCsv(texto.ToString()).As<Medida>().ToList().SequenceEqual(medidas);
+        }).QuickCheckThrowOnFailure();
+
     private static int CountCrLf(string f) => Enumerable.Range(1, Math.Max(0, f.Length - 1)).Count(i => f[i - 1] == '\r' && f[i] == '\n');
 }

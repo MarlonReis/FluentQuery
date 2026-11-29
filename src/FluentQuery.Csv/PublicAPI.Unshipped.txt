@@ -1,5 +1,11 @@
 #nullable enable
 const FluentQuery.Csv.CsvFormatException.Code = "22P04" -> string!
+FluentQuery.Csv.CsvColumnAttribute
+FluentQuery.Csv.CsvColumnAttribute.CsvColumnAttribute() -> void
+FluentQuery.Csv.CsvColumnAttribute.CsvColumnAttribute(string! name) -> void
+FluentQuery.Csv.CsvColumnAttribute.Index.get -> int
+FluentQuery.Csv.CsvColumnAttribute.Index.init -> void
+FluentQuery.Csv.CsvColumnAttribute.Name.get -> string?
 FluentQuery.Csv.CsvFormatException
 FluentQuery.Csv.CsvFormatException.ColumnIndex.get -> int?
 FluentQuery.Csv.CsvFormatException.ColumnName.get -> string?
@@ -12,6 +18,11 @@ FluentQuery.Csv.CsvFormatException.RecordNumber.get -> long?
 FluentQuery.Csv.CsvInvalidRowHandling
 FluentQuery.Csv.CsvInvalidRowHandling.Skip = 1 -> FluentQuery.Csv.CsvInvalidRowHandling
 FluentQuery.Csv.CsvInvalidRowHandling.Throw = 0 -> FluentQuery.Csv.CsvInvalidRowHandling
+FluentQuery.Csv.CsvMap
+FluentQuery.Csv.CsvMap<T>
+FluentQuery.Csv.CsvMap<T>.Column<TValue>(string! name, System.Func<T, TValue>! value) -> FluentQuery.Csv.CsvMap<T>!
+FluentQuery.Csv.CsvMap<T>.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+FluentQuery.Csv.CsvMap<T>.Reads(System.Func<FluentQuery.Csv.CsvRecord!, T>! read) -> FluentQuery.Csv.CsvMap<T>!
 FluentQuery.Csv.CsvOptions
 FluentQuery.Csv.CsvOptions.CommentPrefix.get -> char?
 FluentQuery.Csv.CsvOptions.CommentPrefix.init -> void
@@ -43,6 +54,16 @@ FluentQuery.Csv.CsvOptions.Report.init -> void
 FluentQuery.Csv.CsvOptions.Trim.get -> bool
 FluentQuery.Csv.CsvOptions.Trim.init -> void
 FluentQuery.Csv.CsvQuery
+FluentQuery.Csv.CsvRecord
+FluentQuery.Csv.CsvRecord.Count.get -> int
+FluentQuery.Csv.CsvRecord.Get<T>(int index) -> T
+FluentQuery.Csv.CsvRecord.Get<T>(string! column) -> T
+FluentQuery.Csv.CsvRecord.GetSpan(int index) -> System.ReadOnlySpan<char>
+FluentQuery.Csv.CsvRecord.HasColumn(string! column) -> bool
+FluentQuery.Csv.CsvRecord.LineNumber.get -> long
+FluentQuery.Csv.CsvRecord.RecordNumber.get -> long
+FluentQuery.Csv.CsvRecord.this[int index].get -> string?
+FluentQuery.Csv.CsvRecord.this[string! column].get -> string?
 FluentQuery.Csv.CsvReport
 FluentQuery.Csv.CsvReport.CsvReport() -> void
 FluentQuery.Csv.CsvReport.Errors.get -> System.Collections.Generic.IReadOnlyList<FluentQuery.Csv.CsvFormatException!>!
@@ -61,8 +82,15 @@ FluentQuery.Csv.CsvRow.this[string! column].get -> string?
 FluentQuery.Csv.CsvRow.TryGetValue(string! key, out string? value) -> bool
 FluentQuery.Csv.CsvRow.Values.get -> System.Collections.Generic.IEnumerable<string?>!
 FluentQuery.Csv.CsvSource
+FluentQuery.Csv.CsvSource.As<T>() -> FluentQuery.Query<T>!
+FluentQuery.Csv.CsvSource.As<T>(FluentQuery.Csv.CsvMap<T>! map) -> FluentQuery.Query<T>!
+FluentQuery.Csv.CsvSource.As<T>(System.Func<FluentQuery.Csv.CsvRecord!, T>! read) -> FluentQuery.Query<T>!
+FluentQuery.Csv.CsvSource.AsRecord<T>() -> FluentQuery.Query<T>!
 FluentQuery.Csv.CsvSource.AsRows() -> FluentQuery.Query<FluentQuery.Csv.CsvRow!>!
+FluentQuery.Csv.ICsvRecord<TSelf>
+FluentQuery.Csv.ICsvRecord<TSelf>.Read(FluentQuery.Csv.CsvRecord! record) -> TSelf
 override FluentQuery.Csv.CsvFormatException.SqlState.get -> string!
+static FluentQuery.Csv.CsvMap.For<T>(System.Func<FluentQuery.Csv.CsvMap<T>!, FluentQuery.Csv.CsvMap<T>!>! configure) -> FluentQuery.Csv.CsvMap<T>!
 static FluentQuery.Csv.CsvOptions.Default.get -> FluentQuery.Csv.CsvOptions!
 static FluentQuery.Csv.CsvOptions.PtBr.get -> FluentQuery.Csv.CsvOptions!
 static FluentQuery.Csv.CsvOptions.Rfc4180.get -> FluentQuery.Csv.CsvOptions!
