@@ -33,6 +33,8 @@ FluentQuery.Csv.CsvOptions.Delimiter.get -> char
 FluentQuery.Csv.CsvOptions.Delimiter.init -> void
 FluentQuery.Csv.CsvOptions.EmptyAsNull.get -> bool
 FluentQuery.Csv.CsvOptions.EmptyAsNull.init -> void
+FluentQuery.Csv.CsvOptions.EscapeFormulas.get -> bool
+FluentQuery.Csv.CsvOptions.EscapeFormulas.init -> void
 FluentQuery.Csv.CsvOptions.HasHeader.get -> bool
 FluentQuery.Csv.CsvOptions.HasHeader.init -> void
 FluentQuery.Csv.CsvOptions.IncludeFieldInErrors.get -> bool
@@ -45,6 +47,8 @@ FluentQuery.Csv.CsvOptions.MaxRecordLength.get -> int
 FluentQuery.Csv.CsvOptions.MaxRecordLength.init -> void
 FluentQuery.Csv.CsvOptions.MaxRecords.get -> long
 FluentQuery.Csv.CsvOptions.MaxRecords.init -> void
+FluentQuery.Csv.CsvOptions.NewLine.get -> string!
+FluentQuery.Csv.CsvOptions.NewLine.init -> void
 FluentQuery.Csv.CsvOptions.OnInvalidRow.get -> FluentQuery.Csv.CsvInvalidRowHandling
 FluentQuery.Csv.CsvOptions.OnInvalidRow.init -> void
 FluentQuery.Csv.CsvOptions.Quote.get -> char
@@ -87,6 +91,7 @@ FluentQuery.Csv.CsvSource.As<T>(FluentQuery.Csv.CsvMap<T>! map) -> FluentQuery.Q
 FluentQuery.Csv.CsvSource.As<T>(System.Func<FluentQuery.Csv.CsvRecord!, T>! read) -> FluentQuery.Query<T>!
 FluentQuery.Csv.CsvSource.AsRecord<T>() -> FluentQuery.Query<T>!
 FluentQuery.Csv.CsvSource.AsRows() -> FluentQuery.Query<FluentQuery.Csv.CsvRow!>!
+FluentQuery.Csv.CsvWriting
 FluentQuery.Csv.ICsvRecord<TSelf>
 FluentQuery.Csv.ICsvRecord<TSelf>.Read(FluentQuery.Csv.CsvRecord! record) -> TSelf
 override FluentQuery.Csv.CsvFormatException.SqlState.get -> string!
@@ -100,3 +105,7 @@ static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.Stream! stream) -> FluentQuery
 static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.Stream! stream, FluentQuery.Csv.CsvOptions! options) -> FluentQuery.Csv.CsvSource!
 static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.TextReader! reader) -> FluentQuery.Csv.CsvSource!
 static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.TextReader! reader, FluentQuery.Csv.CsvOptions! options) -> FluentQuery.Csv.CsvSource!
+static FluentQuery.Csv.CsvWriting.ToCsv<T>(this System.Collections.Generic.IEnumerable<T>! source, FluentQuery.Csv.CsvMap<T>! map) -> string!
+static FluentQuery.Csv.CsvWriting.ToCsv<T>(this System.Collections.Generic.IEnumerable<T>! source, FluentQuery.Csv.CsvMap<T>! map, FluentQuery.Csv.CsvOptions! options) -> string!
+static FluentQuery.Csv.CsvWriting.ToCsv<T>(this System.Collections.Generic.IEnumerable<T>! source, System.IO.TextWriter! writer, FluentQuery.Csv.CsvMap<T>! map) -> void
+static FluentQuery.Csv.CsvWriting.ToCsv<T>(this System.Collections.Generic.IEnumerable<T>! source, System.IO.TextWriter! writer, FluentQuery.Csv.CsvMap<T>! map, FluentQuery.Csv.CsvOptions! options) -> void

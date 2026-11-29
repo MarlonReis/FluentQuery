@@ -34,6 +34,7 @@ public sealed class CsvOptions
     private readonly int _maxRecordLength = 4 * 1024 * 1024;
     private readonly long _maxRecords = 10_000_000;
     private readonly int _maxColumns = 1024;
+    private readonly string _newLine = "\r\n";
 
     /// <summary>Opções padrão (RFC 4180).</summary>
     public static CsvOptions Default { get; } = new();
@@ -89,6 +90,20 @@ public sealed class CsvOptions
 
     /// <summary>Inclui o valor do campo nos erros. Padrão: <see langword="false"/>, porque o valor pode ter dados pessoais.</summary>
     public bool IncludeFieldInErrors { get; init; }
+
+    /// <summary>
+    /// Na escrita (<c>ToCsv</c>), prefixa com <c>'</c> os textos que começam com <c>=</c>, <c>+</c>, <c>-</c>, <c>@</c>,
+    /// tabulação ou CR, para que uma planilha não os execute como fórmula (injeção de CSV). Padrão: <see langword="true"/>.
+    /// </summary>
+    public bool EscapeFormulas { get; init; } = true;
+
+    /// <summary>Na escrita (<c>ToCsv</c>), a quebra de linha entre registros. Padrão: <c>"\r\n"</c> (RFC 4180).</summary>
+    /// <exception cref="ArgumentException">Quando não é <c>"\r\n"</c>, <c>"\n"</c> ou <c>"\r"</c>.</exception>
+    public string NewLine
+    {
+        get => _newLine;
+        init => _newLine = value is "\r\n" or "\n" or "\r" ? value : throw new ArgumentException("NewLine precisa ser \"\\r\\n\", \"\\n\" ou \"\\r\".", nameof(value));
+    }
 
     /// <summary>Tamanho máximo de um campo, em caracteres. Padrão: 1.048.576 (1 MB).</summary>
     /// <exception cref="ArgumentOutOfRangeException">Quando o valor não é positivo.</exception>

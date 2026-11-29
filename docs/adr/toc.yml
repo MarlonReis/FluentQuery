@@ -30,3 +30,5 @@
   href: 0015-leitura-de-csv.md
 - name: "ADR 0016: mapeamento de CSV para tipos"
   href: 0016-mapeamento-de-csv.md
+- name: "ADR 0017: ToCsv com proteção contra injeção de fórmulas"
+  href: 0017-escrita-de-csv.md

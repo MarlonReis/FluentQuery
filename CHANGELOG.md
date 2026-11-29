@@ -4,6 +4,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### JSON e CSV, Fase 5: ToCsv
+
+Decisões no ADR 0017.
+
+#### Adicionado
+- `ToCsv` sobre qualquer `IEnumerable<T>` (inclusive `Query<T>`) com um `CsvMap<T>`. Grava num `TextWriter` ou
+  devolve o texto.
+- Proteção contra injeção de fórmulas (`CsvOptions.EscapeFormulas`, padrão ligado): textos que começam com `=`, `+`,
+  `-`, `@`, tabulação ou CR recebem `'`. Números e datas não são alterados.
+- Aspas só onde precisa. `""` para texto vazio e campo vazio para `null`, o que faz a leitura voltar idêntica.
+- Datas e horas em ISO 8601 e números na cultura das opções.
+- `CsvOptions.NewLine`, com CRLF por padrão.
+- 116 testes por alvo em `FluentQuery.Csv.Tests`, incluindo propriedades de ida e volta e de proteção.
+
 ### JSON e CSV, Fase 4: mapeamento de CSV
 
 Decisões no ADR 0016.
