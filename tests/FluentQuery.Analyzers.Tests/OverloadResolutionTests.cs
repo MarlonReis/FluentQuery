@@ -42,6 +42,8 @@ public class OverloadResolutionTests
     [InlineData("var r = ((IEnumerable<Pessoa>)q).ToList();", "System.Linq.Enumerable")]
     [InlineData("var r = q.ToHashSet();", "System.Linq.Enumerable")]
     [InlineData("var r = q.ToDictionary(p => p.Idade);", "System.Linq.Enumerable")]
+    [InlineData("var r = q.ToAsyncEnumerable();", "FluentQuery.AsyncMaterializationExtensions")]
+    [InlineData("var r = q.Where(p => p.Idade).GreaterThan(1).ToChannel();", "FluentQuery.AsyncMaterializationExtensions")]
     public async Task OnQuery_FluentQueryWins_ElsewhereLinqStays(string body, string expected)
         => Assert.Equal(expected, await ContainingTypeOf(body).ConfigureAwait(true));
 
@@ -51,4 +53,14 @@ public class OverloadResolutionTests
         const string body = "var r = System.Collections.Immutable.ImmutableArray.ToImmutableArray(pessoas); var s = q.ToImmutableArray();";
         Assert.Equal("FluentQuery.ListMaterializationExtensions", await ContainingTypeOf(body).ConfigureAwait(true));
     }
+
+#if NET10_0_OR_GREATER
+    // D9: no net10 a BCL traz System.Linq.AsyncEnumerable.ToAsyncEnumerable(IEnumerable<T>). Sobre Query<T> vence o
+    // FluentQuery; sobre outra sequência, a BCL.
+    [Theory]
+    [InlineData("var r = q.ToAsyncEnumerable();", "FluentQuery.AsyncMaterializationExtensions")]
+    [InlineData("var r = pessoas.ToAsyncEnumerable();", "System.Linq.AsyncEnumerable")]
+    public async Task OnNet10_ToAsyncEnumerable_QueryPicksFluentQuery(string body, string expected)
+        => Assert.Equal(expected, await ContainingTypeOf(body).ConfigureAwait(true));
+#endif
 }

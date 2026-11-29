@@ -152,6 +152,22 @@ Registradas aqui e implementadas nas fases seguintes:
 - Testes de concorrência: as coleções concorrentes aceitam escritas de várias threads depois de materializadas, e a
   mesma consulta materializada por 8 threads ao mesmo tempo dá o mesmo resultado em todas.
 
+### Fase 6: assíncrono
+
+- `ToAsyncEnumerable(CancellationToken)` não executa nada na chamada: cada `await foreach` executa a consulta uma vez,
+  linha a linha. O enumerador devolve `ValueTask` já concluídos, sem máquina de estado assíncrona nem alocação por
+  linha. Um token passado a `WithCancellation` tem precedência sobre o da chamada.
+- D9 confirmado com o Roslyn: no net10, `System.Linq.AsyncEnumerable.ToAsyncEnumerable` existe sobre `IEnumerable<T>`,
+  mas sobre `Query<T>` o compilador escolhe o nosso, que é mais específico; em outras sequências continua a BCL.
+- `ToChannel(capacity = 1024, CancellationToken)` (D8) inicia o produtor numa tarefa de fundo já na chamada. O canal é
+  limitado com `FullMode.Wait` e escritor único: a memória fica em `capacity` linhas, e o produtor espera o consumidor.
+- Erros não se perdem: um erro da consulta completa o canal. `ReadAllAsync`, `WaitToReadAsync` e `Completion` o
+  relançam como veio; `ReadAsync` lança `ChannelClosedException` com ele em `InnerException`, que é o comportamento
+  da BCL. Cancelar o token completa o leitor com `OperationCanceledException`.
+- Uma sobrecarga só para cada método, com parâmetros opcionais, o que o RS0026 permite.
+- Testes: preguiça e uma execução por enumeração, cancelamento, contrapressão (com capacidade 2, no máximo 3 linhas
+  produzidas antes da leitura), erro, cancelamento do produtor e 4 consumidores lendo cada linha uma vez.
+
 ## Consequências
 
 - Os assemblies Immutable, Channels, Concurrent e ObjectModel passam a ser referenciados pelo núcleo; o tamanho do

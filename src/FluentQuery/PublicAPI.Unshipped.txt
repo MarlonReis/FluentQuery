@@ -1,4 +1,5 @@
 #nullable enable
+const FluentQuery.AsyncMaterializationExtensions.DefaultChannelCapacity = 1024 -> int
 const FluentQuery.CardinalityViolationException.Code = "21000" -> string!
 const FluentQuery.DuplicateKeyException.Code = "23505" -> string!
 const FluentQuery.InvalidPatternException.InvalidEscapeSequence = "22025" -> string!
@@ -8,6 +9,7 @@ const FluentQuery.Query.DefaultMaxRecursion = 1000 -> int
 const FluentQuery.RecursionLimitExceededException.Code = "54001" -> string!
 FluentQuery.AggregatorExtensions
 FluentQuery.Aggregators
+FluentQuery.AsyncMaterializationExtensions
 FluentQuery.BoolConditionExtensions
 FluentQuery.BufferMaterializationExtensions
 FluentQuery.CachingExpressionCompiler
@@ -427,6 +429,8 @@ static FluentQuery.Aggregators.Sum<TNumber>() -> FluentQuery.IAggregator<TNumber
 static FluentQuery.Aggregators.SumOrZero<TNumber>() -> FluentQuery.IAggregator<TNumber, TNumber>!
 static FluentQuery.Aggregators.VariancePopulation<TNumber>() -> FluentQuery.IAggregator<TNumber, double?>!
 static FluentQuery.Aggregators.VarianceSample<TNumber>() -> FluentQuery.IAggregator<TNumber, double?>!
+static FluentQuery.AsyncMaterializationExtensions.ToAsyncEnumerable<T>(this FluentQuery.Query<T>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
+static FluentQuery.AsyncMaterializationExtensions.ToChannel<T>(this FluentQuery.Query<T>! query, int capacity = 1024, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Channels.ChannelReader<T>!
 static FluentQuery.BoolConditionExtensions.IsFalse<T>(this FluentQuery.ICondition<T, bool>! condition) -> FluentQuery.Query<T>!
 static FluentQuery.BoolConditionExtensions.IsFalse<T>(this FluentQuery.ICondition<T, bool?>! condition) -> FluentQuery.Query<T>!
 static FluentQuery.BoolConditionExtensions.IsTrue<T>(this FluentQuery.ICondition<T, bool>! condition) -> FluentQuery.Query<T>!

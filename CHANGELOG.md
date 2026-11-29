@@ -4,6 +4,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 6: assíncrono
+
+Decisões no ADR 0019 (D8, D9).
+
+#### Adicionado
+- `ToAsyncEnumerable(CancellationToken)`: a consulta como `IAsyncEnumerable<T>`, executada uma vez por enumeração.
+  No net10, sobre `Query<T>`, vence o `ToAsyncEnumerable` da BCL.
+- `ToChannel(capacity, CancellationToken)`: `ChannelReader<T>` limitado (padrão 1024, `FullMode.Wait`), com o produtor
+  iniciado na chamada; erros e cancelamento completam o leitor.
+
 ### Materialização, Fase 5: filas, pilhas e coleções concorrentes
 
 Decisões no ADR 0019 (D5, D7).
