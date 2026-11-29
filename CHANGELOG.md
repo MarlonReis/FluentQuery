@@ -4,6 +4,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 5: filas, pilhas e coleções concorrentes
+
+Decisões no ADR 0019 (D5, D7).
+
+#### Adicionado
+- `ToQueue`, `ToStack`, `ToImmutableQueue`, `ToImmutableStack`, `ToConcurrentQueue`, `ToConcurrentStack` e
+  `ToConcurrentBag`.
+- `ToPriorityQueue` com seletor de prioridade, comparador opcional e `NullOrdering` (padrão: `NULL` por último).
+- Testes de concorrência para as coleções concorrentes e para a materialização simultânea da mesma consulta.
+
 ### Materialização, Fase 4: mapas e multimapas
 
 Decisões no ADR 0019 (D3, D4, D10, D12).

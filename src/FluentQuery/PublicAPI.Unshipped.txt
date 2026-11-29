@@ -335,6 +335,7 @@ FluentQuery.QueryFactory
 FluentQuery.QueryFactory.From<T>(System.Collections.Generic.IEnumerable<T>! source) -> FluentQuery.Query<T>!
 FluentQuery.QueryFactory.QueryFactory(FluentQuery.FluentQueryOptions! options) -> void
 FluentQuery.QueryFlattenExtensions
+FluentQuery.QueueMaterializationExtensions
 FluentQuery.RecursionLimitExceededException
 FluentQuery.RecursionLimitExceededException.RecursionLimitExceededException() -> void
 FluentQuery.RecursionLimitExceededException.RecursionLimitExceededException(string! message) -> void
@@ -570,6 +571,16 @@ static FluentQuery.Query.WithRecursive<T>(System.Collections.Generic.IEnumerable
 static FluentQuery.Query.WithRecursiveDistinct<T>(System.Collections.Generic.IEnumerable<T>! anchor, System.Func<FluentQuery.Query<T>!, System.Collections.Generic.IEnumerable<T>!>! step, System.Collections.Generic.IEqualityComparer<T>? comparer = null, int maxRecursion = 1000, FluentQuery.FluentQueryOptions? options = null) -> FluentQuery.Query<T>!
 static FluentQuery.QueryExtensions.AsQuery<T>(this System.Collections.Generic.IEnumerable<T>! source, FluentQuery.FluentQueryOptions? options = null) -> FluentQuery.Query<T>!
 static FluentQuery.QueryFlattenExtensions.Flatten<T>(this System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<T>?>! source) -> FluentQuery.Query<T>!
+static FluentQuery.QueueMaterializationExtensions.ToConcurrentBag<T>(this FluentQuery.Query<T>! query) -> System.Collections.Concurrent.ConcurrentBag<T>!
+static FluentQuery.QueueMaterializationExtensions.ToConcurrentQueue<T>(this FluentQuery.Query<T>! query) -> System.Collections.Concurrent.ConcurrentQueue<T>!
+static FluentQuery.QueueMaterializationExtensions.ToConcurrentStack<T>(this FluentQuery.Query<T>! query) -> System.Collections.Concurrent.ConcurrentStack<T>!
+static FluentQuery.QueueMaterializationExtensions.ToImmutableQueue<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableQueue<T>!
+static FluentQuery.QueueMaterializationExtensions.ToImmutableStack<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableStack<T>!
+static FluentQuery.QueueMaterializationExtensions.ToPriorityQueue<T, TPriority>(this FluentQuery.Query<T>! query, System.Func<T, TPriority>! prioritySelector) -> System.Collections.Generic.PriorityQueue<T, TPriority>!
+static FluentQuery.QueueMaterializationExtensions.ToPriorityQueue<T, TPriority>(this FluentQuery.Query<T>! query, System.Func<T, TPriority>! prioritySelector, FluentQuery.NullOrdering nulls) -> System.Collections.Generic.PriorityQueue<T, TPriority>!
+static FluentQuery.QueueMaterializationExtensions.ToPriorityQueue<T, TPriority>(this FluentQuery.Query<T>! query, System.Func<T, TPriority>! prioritySelector, System.Collections.Generic.IComparer<TPriority>? comparer, FluentQuery.NullOrdering nulls) -> System.Collections.Generic.PriorityQueue<T, TPriority>!
+static FluentQuery.QueueMaterializationExtensions.ToQueue<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.Queue<T>!
+static FluentQuery.QueueMaterializationExtensions.ToStack<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.Stack<T>!
 static FluentQuery.SetMaterializationExtensions.ToFrozenSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Frozen.FrozenSet<T>!
 static FluentQuery.SetMaterializationExtensions.ToImmutableSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Immutable.ImmutableHashSet<T>!
 static FluentQuery.SetMaterializationExtensions.ToImmutableSortedSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IComparer<T>? comparer = null) -> System.Collections.Immutable.ImmutableSortedSet<T>!

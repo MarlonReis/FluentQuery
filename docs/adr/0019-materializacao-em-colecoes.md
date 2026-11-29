@@ -140,6 +140,18 @@ Registradas aqui e implementadas nas fases seguintes:
   `UNIQUE` = `Throw`, `NOT NULL` = `NullKeyException`, contagens do `GROUP BY` = `ToLookup` (com o grupo `NULL`) e
   `SELECT DISTINCT` = `ToSet`.
 
+### Fase 5: filas, pilhas e coleções concorrentes
+
+- `ToQueue`, `ToImmutableQueue` e `ToConcurrentQueue` mantêm a ordem da consulta na saída; `ToStack`,
+  `ToImmutableStack` e `ToConcurrentStack` a invertem (o último lido sai primeiro), como qualquer pilha.
+- `ToPriorityQueue` embrulha o comparador em `NullAwareComparer`: com `NullOrdering.Default`, prioridades `NULL` saem
+  por último (D7); `NullOrdering.First` as põe na frente. A `PriorityQueue` do BCL não é estável: empates saem em
+  ordem não especificada, e a documentação diz isso.
+- Prioridade de texto sem comparador usa `FluentQueryOptions.Collation` (D5).
+- `ToConcurrentBag` não tem ordem definida; os testes comparam como multiconjunto.
+- Testes de concorrência: as coleções concorrentes aceitam escritas de várias threads depois de materializadas, e a
+  mesma consulta materializada por 8 threads ao mesmo tempo dá o mesmo resultado em todas.
+
 ## Consequências
 
 - Os assemblies Immutable, Channels, Concurrent e ObjectModel passam a ser referenciados pelo núcleo; o tamanho do
