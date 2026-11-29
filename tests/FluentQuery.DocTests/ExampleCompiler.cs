@@ -24,6 +24,16 @@ internal static partial class ExampleCompiler
     /// <summary>Avisos aceitos em exemplos: variáveis de ilustração que o exemplo não chega a usar.</summary>
     private static readonly HashSet<string> AllowedWarnings = new(StringComparer.Ordinal) { "CS0168", "CS0219", "CS8321" };
 
+    /// <summary>
+    /// Avisos que o SDK do .NET já suprime em todo projeto (<c>NoWarn</c> padrão CS1701;CS1702): unificação de versões
+    /// de assemblies, como Microsoft.Extensions 8 compilado contra System.ComponentModel 8 rodando no .NET 10.
+    /// </summary>
+    private static readonly Dictionary<string, ReportDiagnostic> SdkDefaultSuppressions = new(StringComparer.Ordinal)
+    {
+        ["CS1701"] = ReportDiagnostic.Suppress,
+        ["CS1702"] = ReportDiagnostic.Suppress,
+    };
+
     public sealed record Result(IReadOnlyList<string> Errors, Assembly? Assembly, IReadOnlyDictionary<string, DocExample> Methods);
 
     public static Result Compile(IReadOnlyList<DocExample> examples)
@@ -42,7 +52,8 @@ internal static partial class ExampleCompiler
             "FluentQuery.DocExamples",
             trees,
             References(),
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+                .WithSpecificDiagnosticOptions(SdkDefaultSuppressions));
 
         using var stream = new MemoryStream();
         var emit = compilation.Emit(stream);

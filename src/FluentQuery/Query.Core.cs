@@ -457,7 +457,7 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     }
 
     /// <summary>Consulta vazia com as mesmas opções, usada para montar grupos e condições.</summary>
-    internal Query<T> Empty() => new([], _state.Options);
+    internal Query<T> Empty() => new(new ConditionSource<T>(), _state.Options);
 
     private Query<T> AddOrdering<TKey>(Expression<Func<T, TKey>> column, bool descending, NullOrdering nulls, IComparer<TKey>? comparer, bool reset)
     {

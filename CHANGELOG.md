@@ -4,6 +4,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Correções nos alvos net9.0 e net10.0
+
+#### Corrigido
+- O construtor de condição do `WHERE` do DML e do `FILTER` deixava passar `Distinct()` no .NET 9 e 10: a partir do
+  .NET 9, `Distinct` sobre um array vazio devolve o próprio array, e a projeção não era detectada. A consulta vazia
+  usada pelo construtor agora tem uma fonte própria (`ConditionSource<T>`), que nenhum operador LINQ reaproveita.
+  Pego por `DmlTests.WhereBuilder_RejectsAnythingButConditions` no net10.0.
+- Doc-tests no net10.0: o compilador dos exemplos passou a suprimir CS1701/CS1702 (unificação de versões de
+  assemblies), como o SDK do .NET já faz em todo projeto.
+
 ### Fase 6: pacote, AOT, exceções, benchmarks e CI
 
 Decisões no ADR 0012.
