@@ -15,8 +15,9 @@ namespace FluentQuery;
 public sealed class FluentQueryOptions
 {
     private readonly TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
+    private readonly StringComparer _collation = StringComparer.Ordinal;
 
-    /// <summary>Opções padrão: compilador com cache compartilhado, relógio do sistema e timeout de Regex de 1 segundo.</summary>
+    /// <summary>Opções padrão: compilador com cache compartilhado, relógio do sistema, timeout de Regex de 1 segundo e COLLATE ordinal.</summary>
     public static FluentQueryOptions Default { get; } = new();
 
     /// <summary>Compilador de seletores de coluna. Padrão: <see cref="CachingExpressionCompiler.Shared"/>.</summary>
@@ -34,6 +35,31 @@ public sealed class FluentQueryOptions
         {
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(value, TimeSpan.Zero);
             _regexTimeout = value;
+        }
+    }
+
+    /// <summary>
+    /// Comparador de texto da consulta (COLLATE), usado pelas coleções materializadas (<c>ToSet</c>, <c>ToMap</c>,
+    /// <c>ToSortedSet</c>...) quando nenhum comparador é informado. Padrão: <see cref="StringComparer.Ordinal"/>.
+    /// </summary>
+    /// <remarks>
+    /// Nesta versão vale só para a materialização; <c>ORDER BY</c>, <c>DISTINCT</c> e <c>GROUP BY</c> continuam
+    /// ordinais, com o comparador passado em cada operação (ADR 0019, D5).
+    /// </remarks>
+    /// <exception cref="ArgumentNullException">Quando o valor é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var opcoes = new FluentQueryOptions { Collation = StringComparer.OrdinalIgnoreCase };
+    /// var colacao = Query.From(funcionarios, opcoes).Options.Collation;   // herdado pelas consultas derivadas
+    /// </code>
+    /// </example>
+    public StringComparer Collation
+    {
+        get => _collation;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _collation = value;
         }
     }
 }

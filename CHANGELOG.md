@@ -4,6 +4,19 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 1: base
+
+Decisões no ADR 0019.
+
+#### Adicionado
+- `Query<T>.To(ICollectionMaterializer<T, TCollection>)`: executa a consulta uma vez e entrega as linhas a um
+  materializador. É o ponto de extensão para coleções novas.
+- `MaterializationContext` com a contagem conhecida sem enumerar (`CountHint`) e o COLLATE (`EqualityFor`, `OrderFor`).
+- `FluentQueryOptions.Collation` (padrão `StringComparer.Ordinal`), usado pela materialização.
+- `DuplicateKeyPolicy` (`Throw`, `KeepFirst`, `KeepLast`), `DuplicateKeyException` (SQLSTATE 23505, com `KeyText`
+  seguro e `RowNumber`) e `NullKeyException` (23502).
+- Teste de arquitetura: o núcleo só referencia assemblies do framework compartilhado.
+
 ### JSON e CSV, Fase 6: integração
 
 Decisões no ADR 0018.

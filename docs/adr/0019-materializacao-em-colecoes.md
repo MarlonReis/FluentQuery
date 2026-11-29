@@ -1,0 +1,98 @@
+# ADR 0019: materialização em coleções do .NET
+
+- Status: aceito (materialização, Fase 1)
+- Data: 2026-11-29
+
+## Contexto
+
+`Query<T>` é `IEnumerable<T>` e toda materialização vinha do LINQ (`ToList`, `ToDictionary`, `ToHashSet`), sem
+semântica própria para chave duplicada ou nula e sem o COLLATE da consulta. A missão pede operações terminais para
+todas as coleções do .NET, com nomes amigáveis (`ToSet`, `ToMap`, `ToQueue`...), abertas para coleções novas sem
+editar código existente. O plano aprovado ("FluentQuery: plano de materialização em coleções") fixou as decisões
+D1 a D14, registradas aqui.
+
+## O que é BCL
+
+O núcleo só pode depender do framework compartilhado (`Microsoft.NETCore.App`). Conferido nos pacotes de referência
+8.0.34 e 10.0.15:
+
+| Recurso | Assembly | net8 | net9 | net10 |
+| --- | --- | --- | --- | --- |
+| `ImmutableArray`, `ImmutableList`, `ImmutableHashSet`, `ImmutableSortedSet`, `ImmutableDictionary`, `ImmutableQueue`, `ImmutableStack` | System.Collections.Immutable | sim | sim | sim |
+| `FrozenSet`, `FrozenDictionary` | System.Collections.Immutable | sim | sim | sim |
+| `Channel<T>` | System.Threading.Channels | sim | sim | sim |
+| `ObservableCollection<T>`, `ReadOnlyDictionary` | System.ObjectModel | sim | sim | sim |
+| `ConcurrentDictionary`, `ConcurrentQueue`, `ConcurrentStack`, `ConcurrentBag` | System.Collections.Concurrent | sim | sim | sim |
+| `PriorityQueue`, `SortedSet`, `SortedDictionary`, `SortedList`, `LinkedList`, `BitArray` | System.Collections | sim | sim | sim |
+| `OrderedDictionary<TKey, TValue>` | System.Collections | não | sim | sim |
+| `System.Linq.AsyncEnumerable` | System.Linq.AsyncEnumerable | não | não | sim |
+
+O teste `Core_ReferencesOnlyAssembliesOfTheSharedFramework` garante a regra de forma mais forte que a antiga (nome
+começando com `System`): cada assembly referenciado pelo núcleo tem de existir na pasta do runtime em execução, nos
+três alvos.
+
+## Decisões
+
+### D1. No núcleo
+
+A API fica em `FluentQuery`, namespace `FluentQuery`. Nenhuma coleção exige pacote: um pacote separado só
+espalharia a semântica de chaves por dois lugares.
+
+### Ponto de extensão (princípio O)
+
+- `ICollectionMaterializer<in T, out TCollection>` monta a coleção a partir das linhas, enumeradas uma vez.
+- `Query<T>.To(materializer)` é o único ponto que executa a consulta: chama `AsEnumerable()` uma vez e entrega o
+  `MaterializationContext`.
+- `MaterializationContext` (`readonly record struct`) leva `CountHint`, a contagem conhecida sem enumerar
+  (`TryGetNonEnumeratedCount`: lista ordenada, projeção sobre lista), e `Collation`. `EqualityFor<TKey>` e
+  `OrderFor<TKey>` resolvem o comparador: o informado; senão o COLLATE para `string`; senão o padrão do tipo.
+- Cada `ToX()` é uma extensão que escolhe um materializador `internal`. Uma coleção nova = um materializador e uma
+  extensão novos. Quem usa a biblioteca faz o mesmo com `query.To(meuMaterializador)`.
+- O `CancellationToken` previsto no desenho saiu do contexto: só o streaming (Fase 6) cancela, e ele recebe o token
+  no próprio método.
+
+### D3. Chave duplicada
+
+- Padrão `DuplicateKeyPolicy.Throw`: `DuplicateKeyException`, SQLSTATE `23505` (*unique violation*), derivada de
+  `FluentQueryException`. `KeepFirst` equivale a `DISTINCT ON`/`ON CONFLICT DO NOTHING`; `KeepLast`, a
+  `ON CONFLICT DO UPDATE`.
+- `KeyText` é a chave em texto seguro: cultura invariante, caracteres de controle e surrogates escapados (`\u000A`),
+  no máximo 64 caracteres com reticências. A exceção não guarda o objeto da chave. Escapar surrogates evita cortar
+  um par ao meio e impede que um texto manipulado altere o terminal ou o log.
+- Diferente dos pacotes de formato, que nunca põem o valor lido na mensagem: a chave é o que o usuário precisa
+  para achar a linha, e o limite de 64 caracteres segura o vazamento. A base `FluentQueryException` documenta a
+  exceção.
+- `RowNumber` diz a posição da linha que repetiu a chave, na ordem da consulta.
+
+### D4. Chave nula
+
+Mapas e `ToMultiMap` lançam `NullKeyException`, SQLSTATE `23502` (*not null violation*), com `RowNumber`.
+`ToLookup` agrupa os `NULL`, como o `GROUP BY`. Conjuntos guardam um `NULL`, como o `DISTINCT`. Não há
+`NullKeyPolicy`: para descartar, `.Where(chave).IsNotNull()` antes.
+
+### D5. COLLATE da consulta
+
+`FluentQueryOptions.Collation` (`StringComparer`, padrão `Ordinal`, nulo rejeitado). Nesta missão só a
+materialização o usa. Aplicá-lo a `ORDER BY`, `DISTINCT` e `GROUP BY` mudaria resultados de quem não pediu e fica
+para um ADR próprio.
+
+### D2, D6 a D14
+
+Registradas aqui e implementadas nas fases seguintes:
+
+- D2: `ToList`/`ToArray` sobre `Query<T>` são nossos e ganham do LINQ por serem mais específicos; mesmos tipos de retorno.
+- D6: retornos concretos, como no LINQ; `ToLookup` devolve `ILookup`; `ToMultiMap`, `Dictionary<TKey, IReadOnlyList<TValue>>`.
+- D7: nulos na `PriorityQueue` seguem `NullOrdering` (padrão NULLS LAST).
+- D8: `ToChannel` limitado (1024, `FullMode.Wait`); erro e cancelamento completam o leitor.
+- D9: `ToAsyncEnumerable` mantém o nome mesmo com o homônimo do net10.
+- D10: `GroupedQuery` ganha só mapas, `ToMultiMap` e `ToLookup`.
+- D11: FQ0004 com severidade Info e CodeFix.
+- D12: `ToOrderedMap` só no net9+ (`#if`), com `PublicAPI` por alvo.
+- D13: `ToBitArray` só sobre `Query<bool>`.
+- D14: `CopyTo(Span<T>)` lança `ArgumentException` ao passar do tamanho, depois de escrever o que coube.
+
+## Consequências
+
+- Os assemblies Immutable, Channels, Concurrent e ObjectModel passam a ser referenciados pelo núcleo; o tamanho do
+  pacote não muda, porque eles já estão no runtime.
+- `catch (FluentQueryException)` agora captura também os erros de chave das coleções.

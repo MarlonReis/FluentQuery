@@ -20,6 +20,18 @@ public class DependencyRulesTests
     }
 
     [Fact]
+    public void Core_ReferencesOnlyAssembliesOfTheSharedFramework()
+    {
+        // "BCL" aqui é o framework compartilhado (Microsoft.NETCore.App): Immutable, Frozen, Channels, Concurrent e
+        // ObjectModel estão nele desde o .NET 8 e não viram dependência de pacote (ADR 0019).
+        var framework = System.IO.Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var references = Assemblies.Core.GetReferencedAssemblies().Select(a => a.Name!).ToArray();
+        Assert.All(references, name => Assert.True(
+            System.IO.File.Exists(System.IO.Path.Combine(framework, name + ".dll")),
+            $"O núcleo referencia '{name}', que não faz parte do framework compartilhado."));
+    }
+
+    [Fact]
     public void Core_DoesNotDependOnDataFormatsDiOrUseCases()
         => Types().That().ResideInAssembly(Assemblies.Core)
             .Should().NotDependOnAny(Types().That().ResideInNamespace("System.Xml")
