@@ -9,6 +9,7 @@ const FluentQuery.RecursionLimitExceededException.Code = "54001" -> string!
 FluentQuery.AggregatorExtensions
 FluentQuery.Aggregators
 FluentQuery.BoolConditionExtensions
+FluentQuery.BufferMaterializationExtensions
 FluentQuery.CachingExpressionCompiler
 FluentQuery.CachingExpressionCompiler.CachingExpressionCompiler(FluentQuery.IExpressionCompiler! inner) -> void
 FluentQuery.CachingExpressionCompiler.CompileColumn<T, TProp>(System.Linq.Expressions.Expression<System.Func<T, TProp>!>! column) -> System.Func<T, FluentQuery.Maybe<TProp>>!
@@ -162,6 +163,7 @@ FluentQuery.IValueOperator<TProp>.Describe() -> string!
 FluentQuery.IValueOperator<TProp>.Test(TProp value) -> bool
 FluentQuery.IWindowFunction<T, TResult>
 FluentQuery.IWindowFunction<T, TResult>.Compute(FluentQuery.WindowPartition<T>! partition) -> System.Collections.Generic.IReadOnlyList<TResult>!
+FluentQuery.ListMaterializationExtensions
 FluentQuery.MaterializationContext
 FluentQuery.MaterializationContext.Collation.get -> System.StringComparer!
 FluentQuery.MaterializationContext.Collation.init -> void
@@ -424,6 +426,9 @@ static FluentQuery.BoolConditionExtensions.IsFalse<T>(this FluentQuery.IConditio
 static FluentQuery.BoolConditionExtensions.IsFalse<T>(this FluentQuery.ICondition<T, bool?>! condition) -> FluentQuery.Query<T>!
 static FluentQuery.BoolConditionExtensions.IsTrue<T>(this FluentQuery.ICondition<T, bool>! condition) -> FluentQuery.Query<T>!
 static FluentQuery.BoolConditionExtensions.IsTrue<T>(this FluentQuery.ICondition<T, bool?>! condition) -> FluentQuery.Query<T>!
+static FluentQuery.BufferMaterializationExtensions.CopyTo<T>(this FluentQuery.Query<T>! query, System.Span<T> destination) -> int
+static FluentQuery.BufferMaterializationExtensions.ToArraySegment<T>(this FluentQuery.Query<T>! query) -> System.ArraySegment<T>
+static FluentQuery.BufferMaterializationExtensions.ToBitArray(this FluentQuery.Query<bool>! query) -> System.Collections.BitArray!
 static FluentQuery.CachingExpressionCompiler.Shared.get -> FluentQuery.CachingExpressionCompiler!
 static FluentQuery.Case.Of<T, TResult>() -> FluentQuery.CaseExpression<T, TResult>!
 static FluentQuery.DateConditionExtensions.InMonth<T>(this FluentQuery.ICondition<T, System.DateTime>! condition, int year, int month) -> FluentQuery.Query<T>!
@@ -481,6 +486,13 @@ static FluentQuery.Functions.SqlFunctions.Substring(string? value, int start, in
 static FluentQuery.Functions.SqlFunctions.Trim(string? value) -> string?
 static FluentQuery.Functions.SqlFunctions.Trim(string? value, string? characters) -> string?
 static FluentQuery.Functions.SqlFunctions.Upper(string? value) -> string?
+static FluentQuery.ListMaterializationExtensions.ToArray<T>(this FluentQuery.Query<T>! query) -> T[]!
+static FluentQuery.ListMaterializationExtensions.ToImmutableArray<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableArray<T>
+static FluentQuery.ListMaterializationExtensions.ToImmutableList<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableList<T>!
+static FluentQuery.ListMaterializationExtensions.ToLinkedList<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.LinkedList<T>!
+static FluentQuery.ListMaterializationExtensions.ToList<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.List<T>!
+static FluentQuery.ListMaterializationExtensions.ToObservableCollection<T>(this FluentQuery.Query<T>! query) -> System.Collections.ObjectModel.ObservableCollection<T>!
+static FluentQuery.ListMaterializationExtensions.ToReadOnlyList<T>(this FluentQuery.Query<T>! query) -> System.Collections.ObjectModel.ReadOnlyCollection<T>!
 static FluentQuery.Maybe<T>.None.get -> FluentQuery.Maybe<T>
 static FluentQuery.Maybe<T>.Null.get -> FluentQuery.Maybe<T>
 static FluentQuery.Maybe<T>.operator !=(FluentQuery.Maybe<T> left, FluentQuery.Maybe<T> right) -> bool

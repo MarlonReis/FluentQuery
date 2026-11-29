@@ -91,6 +91,21 @@ Registradas aqui e implementadas nas fases seguintes:
 - D13: `ToBitArray` só sobre `Query<bool>`.
 - D14: `CopyTo(Span<T>)` lança `ArgumentException` ao passar do tamanho, depois de escrever o que coube.
 
+## Implementação por fase
+
+### Fase 2: listas, arrays e buffers
+
+- `ToList` devolve `List<T>`, o que o CA1002 desaconselha numa API pública. A supressão é pontual, no método, com
+  justificativa: é o contrato do `Enumerable.ToList` que o código existente já usa (D2).
+- `ToArray` delega ao `Enumerable.ToArray`, que já usa a contagem conhecida. `ToImmutableArray` usa
+  `MoveToImmutable` quando a contagem bate e evita a cópia final.
+- `ToArraySegment` cresce dobrando um array e devolve o segmento ocupado: com contagem conhecida, o array tem o
+  tamanho exato; sem ela, pode haver folga depois do segmento.
+- `CopyTo(Span<T>)` não passa por `To()`, porque um `Span<T>` não pode ser capturado por um materializador; ainda
+  assim enumera a consulta uma vez.
+- A resolução de sobrecarga é testada com o Roslyn (`OverloadResolutionTests`): sobre `Query<T>` o compilador
+  escolhe `ListMaterializationExtensions`; sobre outra sequência, e em `ToHashSet`/`ToDictionary`, o LINQ.
+
 ## Consequências
 
 - Os assemblies Immutable, Channels, Concurrent e ObjectModel passam a ser referenciados pelo núcleo; o tamanho do

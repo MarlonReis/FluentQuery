@@ -4,6 +4,17 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 2: listas, arrays e buffers
+
+Decisões no ADR 0019 (D2, D13, D14).
+
+#### Adicionado
+- `ToArray`, `ToList`, `ToLinkedList`, `ToImmutableArray`, `ToImmutableList`, `ToReadOnlyList` e
+  `ToObservableCollection` sobre `Query<T>`, na ordem da consulta e com capacidade pré-alocada quando a contagem é
+  conhecida.
+- `ToBitArray` (só `Query<bool>`), `ToArraySegment` (sem a cópia final) e `CopyTo(Span<T>)`.
+- Testes de resolução de sobrecarga com o Roslyn: sobre `Query<T>` vence o FluentQuery; nas outras sequências, o LINQ.
+
 ### Materialização, Fase 1: base
 
 Decisões no ADR 0019.
