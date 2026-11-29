@@ -20,6 +20,9 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageTags>sql;linq;query;fluent;null;three-valued-logic;window-functions;in-memory</PackageTags>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageProjectUrl>https://github.com/MarlonReis/FluentQuery</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/MarlonReis/FluentQuery</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -32,9 +35,6 @@
   <!-- No GitHub Actions: build determinístico com caminhos normalizados e URLs do repositório (SourceLink vem no SDK). -->
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
-    <PackageProjectUrl>$(GITHUB_SERVER_URL)/$(GITHUB_REPOSITORY)</PackageProjectUrl>
-    <RepositoryUrl>$(GITHUB_SERVER_URL)/$(GITHUB_REPOSITORY)</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IsPackable)' == 'true'">

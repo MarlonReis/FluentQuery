@@ -14,3 +14,5 @@ UpsertCounts contagem = tabela.UpsertInPlace(linhas, r => r.Codigo);
 - `InsertInPlace`, `UpdateInPlace`, `DeleteInPlace`, `UpsertInPlace`, `MergeInPlace` e `TruncateInPlace`, com o
   mesmo `WHERE` do FluentQuery.
 - As operações não são atômicas nem thread-safe: a lista é sua. Para concorrência, use o DML funcional do núcleo.
+
+Documentação completa: <https://github.com/MarlonReis/FluentQuery>.

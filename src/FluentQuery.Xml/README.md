@@ -16,3 +16,5 @@ var itens = documentos.AsQuery()
   desserializador próprio, compatível com trimming e Native AOT.
 - Leitura segura: DTD proibido, sem resolvedor externo e sem expansão de entidades.
 - O documento é lido inteiro na memória.
+
+Documentação completa: <https://github.com/MarlonReis/FluentQuery>.

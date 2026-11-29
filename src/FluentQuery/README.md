@@ -32,3 +32,5 @@ Pacotes complementares: `FluentQuery.Xml`, `FluentQuery.Json`, `FluentQuery.Csv`
 `FluentQuery.Extensions.DependencyInjection`.
 
 Atenção: o pacote `FluentQuery` (sem `.Core`) no nuget.org é outro projeto, sem relação com este.
+
+Documentação completa: <https://github.com/MarlonReis/FluentQuery>.

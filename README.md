@@ -1,6 +1,7 @@
 # FluentQuery
 
-![NuGet: não publicado](https://img.shields.io/badge/NuGet-n%C3%A3o%20publicado-lightgrey.svg)
+[![NuGet](https://img.shields.io/nuget/v/FluentQuery.Core.svg?label=NuGet)](https://www.nuget.org/packages/FluentQuery.Core)
+[![CI](https://github.com/MarlonReis/FluentQuery/actions/workflows/ci.yml/badge.svg)](https://github.com/MarlonReis/FluentQuery/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 ![.NET 8 | 9 | 10](https://img.shields.io/badge/.NET-8%20%7C%209%20%7C%2010-512bd4.svg)
 ![Native AOT](https://img.shields.io/badge/Native%20AOT-compat%C3%ADvel-success.svg)
@@ -136,7 +137,7 @@ Os pacotes ainda não foram publicados no nuget.org. Até lá, compile a partir 
 projetos de que precisar:
 
 ```bash
-git clone <url-do-repositório> FluentQuery
+git clone https://github.com/MarlonReis/FluentQuery.git
 dotnet add seu-projeto.csproj reference FluentQuery/src/FluentQuery/FluentQuery.csproj
 dotnet add seu-projeto.csproj reference FluentQuery/src/FluentQuery.Csv/FluentQuery.Csv.csproj   # e os demais
 ```
@@ -5231,7 +5232,7 @@ Tudo o que está abaixo é comportamento atual, verificado no código e nos test
 | --- | --- | --- |
 | Pacotes ainda não publicados | a versão 0.1.0 não está no nuget.org | referenciar os projetos de `src/` (veja [Instalação](#instalação)) |
 | Id do pacote principal diferente do assembly | o id `FluentQuery` no nuget.org pertence a outro pacote (Azure Table Storage, de 2020); por isso o núcleo é publicado como `FluentQuery.Core`, com assembly e namespace `FluentQuery` | instalar `FluentQuery.Core` |
-| Badges de build e de cobertura | dependem do repositório público no GitHub, que ainda não existe; por isso não estão no topo | rodar `dotnet test --collect:"XPlat Code Coverage"` localmente |
+| Badge de cobertura | o CI coleta a cobertura, mas ela não é publicada num serviço externo; por isso não há badge | rodar `dotnet test --collect:"XPlat Code Coverage"` localmente |
 | XML sem streaming | `XmlQuery.FromXml` recebe a `string` do documento e lê tudo na memória | dividir o lote em documentos antes |
 | XML e JSON por reflexão | `XmlSource.As<T>()` e `JsonSource.As<T>()` têm `[RequiresUnreferencedCode]` e `[RequiresDynamicCode]` | `As(Func<string, T>)`, `As(JsonTypeInfo<T>)`, `AsDeserializable<T>()` |
 | Junções por nome de coluna | `InnerJoinUsing`, `LeftJoinUsing` e `NaturalJoin` usam reflexão (`[RequiresUnreferencedCode]`) | `InnerJoin` com seletores |

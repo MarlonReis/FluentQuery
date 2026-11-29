@@ -20,4 +20,4 @@ var lojas = JsonQuery.FromJson(json)
   vírgula final e sem números entre aspas.
 - **Erros:** `JsonDeserializationException` (SQLSTATE `22032`) com caminho, linha e posição, sem o valor lido.
 
-Documentação completa: guia e referência da API no repositório do projeto.
+Documentação completa: <https://github.com/MarlonReis/FluentQuery>.

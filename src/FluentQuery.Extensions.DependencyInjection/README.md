@@ -13,3 +13,5 @@ public sealed class Relatorio(IQueryFactory queries)
 
 - `AddFluentQuery()`, `AddFluentQuery(options)` e `AddFluentQuery(provider => options)` registram um `IQueryFactory`
   singleton com as opções da aplicação (relógio, timeout de regex, compilador e collation).
+
+Documentação completa: <https://github.com/MarlonReis/FluentQuery>.

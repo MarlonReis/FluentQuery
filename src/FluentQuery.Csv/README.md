@@ -24,4 +24,4 @@ var grandes = CsvQuery.FromCsv(texto, CsvOptions.PtBr)
   Modo opcional que pula linhas inválidas e preenche um relatório.
 - **Saída:** `ToCsv` com proteção contra injeção de fórmulas em planilhas.
 
-Documentação completa: guia e referência da API no repositório do projeto.
+Documentação completa: <https://github.com/MarlonReis/FluentQuery>.
