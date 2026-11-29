@@ -15,6 +15,11 @@ public sealed class WhereParityTests(SqliteFixture fixture) : IClassFixture<Sqli
     private static readonly Dictionary<string, Func<Query<Row>, Query<Row>>> Cases = new(StringComparer.Ordinal)
     {
         ["A = 1"] = q => q.Where(r => r.A).EqualTo(1),
+        ["(A > 1) IS TRUE"] = q => q.Where(r => r.A == null ? (bool?)null : r.A > 1).IsTrue(),
+        ["(A > 1) IS NOT TRUE"] = q => q.Where(r => r.A == null ? (bool?)null : r.A > 1).Not().IsTrue(),
+        ["(A > 1) IS FALSE"] = q => q.Where(r => r.A == null ? (bool?)null : r.A > 1).IsFalse(),
+        ["(A > 1) IS NOT FALSE"] = q => q.Where(r => r.A == null ? (bool?)null : r.A > 1).Not().IsFalse(),
+        ["Id = 1 OR (A > 1) IS NOT TRUE"] = q => q.Where(r => r.Id).EqualTo(1).Or(r => r.A == null ? (bool?)null : r.A > 1).Not().IsTrue(),
         ["A <> 1"] = q => q.Where(r => r.A).NotEqualTo(1),
         ["NOT (A = 1)"] = q => q.AndNotGroup(g => g.Where(r => r.A).EqualTo(1)),
         ["A > 1"] = q => q.Where(r => r.A).GreaterThan(1),

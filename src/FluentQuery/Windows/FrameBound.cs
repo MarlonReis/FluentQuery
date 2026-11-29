@@ -1,9 +1,16 @@
 using System;
+using System.Diagnostics.Contracts;
 using System.Globalization;
 
 namespace FluentQuery;
 
 /// <summary>Limite de um frame: <c>UNBOUNDED PRECEDING</c>, <c>n PRECEDING</c>, <c>CURRENT ROW</c>, <c>n FOLLOWING</c> ou <c>UNBOUNDED FOLLOWING</c>.</summary>
+/// <example>
+/// <code>
+/// var frame = WindowFrame.Rows(FrameBound.UnboundedPreceding, FrameBound.CurrentRow);   // ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+/// var texto = FrameBound.Following(2).ToString();   // "2 FOLLOWING"
+/// </code>
+/// </example>
 public readonly struct FrameBound : IEquatable<FrameBound>
 {
     private FrameBound(int direction, double? offset)
@@ -31,12 +38,24 @@ public readonly struct FrameBound : IEquatable<FrameBound>
     /// <param name="offset">Linhas (ROWS), grupos (GROUPS) ou distância no valor do ORDER BY (RANGE; em datas, dias).</param>
     /// <returns>O limite.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Quando o deslocamento é negativo ou não é finito.</exception>
+    /// <example>
+    /// <code>
+    /// var ultimos3 = WindowFrame.Rows(FrameBound.Preceding(2), FrameBound.CurrentRow);   // ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+    /// </code>
+    /// </example>
+    [Pure]
     public static FrameBound Preceding(double offset) => new(-1, Check(offset));
 
     /// <summary><c>n FOLLOWING</c>.</summary>
     /// <param name="offset">Linhas (ROWS), grupos (GROUPS) ou distância no valor do ORDER BY (RANGE; em datas, dias).</param>
     /// <returns>O limite.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Quando o deslocamento é negativo ou não é finito.</exception>
+    /// <example>
+    /// <code>
+    /// var centrada = WindowFrame.Rows(FrameBound.Preceding(1), FrameBound.Following(1));   // ROWS BETWEEN 1 PRECEDING AND 1 FOLLOWING
+    /// </code>
+    /// </example>
+    [Pure]
     public static FrameBound Following(double offset) => new(1, Check(offset));
 
     /// <summary>Igualdade de limites.</summary>
@@ -52,6 +71,7 @@ public readonly struct FrameBound : IEquatable<FrameBound>
     public static bool operator !=(FrameBound left, FrameBound right) => !left.Equals(right);
 
     /// <inheritdoc/>
+    [Pure]
     public bool Equals(FrameBound other) => Direction == other.Direction && Offset == other.Offset;
 
     /// <inheritdoc/>

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Contracts;
 using System.IO;
 using System.Reflection;
 using System.Xml;
@@ -11,6 +12,7 @@ internal static class XmlDeserializers
     /// <summary>Limite de tamanho do documento (caracteres), contra documentos gigantes.</summary>
     internal const long MaxCharactersInDocument = 50_000_000;
 
+    [Pure]
     public static Func<string, T> Resolve<T>()
     {
         var method = typeof(T).GetMethod("Deserialize", BindingFlags.Public | BindingFlags.Static, [typeof(string)]);
@@ -23,6 +25,7 @@ internal static class XmlDeserializers
         return WithXmlSerializer<T>;
     }
 
+    [Pure]
     public static XmlReaderSettings SafeSettings() => new()
     {
         DtdProcessing = DtdProcessing.Prohibit,

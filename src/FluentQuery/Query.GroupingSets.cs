@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Contracts;
 using System.Linq;
 using FluentQuery.Internal;
 
@@ -12,6 +13,12 @@ public sealed partial class Query<T>
     /// <param name="key1">Coluna de agrupamento.</param>
     /// <returns>Os grupos, depois o total geral.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="key1"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var totais = q.Rollup(f =&gt; f.Cargo).Select(g =&gt; (g.Key1, g.Rows.Count)).ToList();   // GROUP BY ROLLUP (Cargo): um grupo por cargo e o total geral
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<GroupingRow<T, TKey1>> Rollup<TKey1>(Func<T, TKey1> key1)
         => GroupingSetsCore(key1, GroupingSetsEngine.Rollup(1), "ROLLUP");
 
@@ -31,6 +38,7 @@ public sealed partial class Query<T>
     /// <param name="key2">2ª coluna.</param>
     /// <returns>Os grupos de cada nível, do mais detalhado ao total geral.</returns>
     /// <exception cref="ArgumentNullException">Quando alguma chave é nula.</exception>
+    [Pure]
     public Query<GroupingRow<T, TKey1, TKey2>> Rollup<TKey1, TKey2>(Func<T, TKey1> key1, Func<T, TKey2> key2)
         => GroupingSetsCore(key1, key2, GroupingSetsEngine.Rollup(2), "ROLLUP");
 
@@ -43,6 +51,12 @@ public sealed partial class Query<T>
     /// <param name="key3">3ª coluna.</param>
     /// <returns>Os grupos de cada nível, do mais detalhado ao total geral.</returns>
     /// <exception cref="ArgumentNullException">Quando alguma chave é nula.</exception>
+    /// <example>
+    /// <code>
+    /// var linhas = vendas.Rollup(v =&gt; v.Loja, v =&gt; v.Ano, v =&gt; v.Mes).Count();   // GROUP BY ROLLUP (Loja, Ano, Mes)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<GroupingRow<T, TKey1, TKey2, TKey3>> Rollup<TKey1, TKey2, TKey3>(Func<T, TKey1> key1, Func<T, TKey2> key2, Func<T, TKey3> key3)
         => GroupingSetsCore(key1, key2, key3, GroupingSetsEngine.Rollup(3), "ROLLUP");
 
@@ -53,6 +67,12 @@ public sealed partial class Query<T>
     /// <param name="key2">2ª coluna.</param>
     /// <returns>Os grupos de todas as combinações, em ordem crescente de <c>GroupingId</c>.</returns>
     /// <exception cref="ArgumentNullException">Quando alguma chave é nula.</exception>
+    /// <example>
+    /// <code>
+    /// var cubo = vendas.Cube(v =&gt; v.Loja, v =&gt; v.Ano).Select(g =&gt; (g.GroupingId, Total: g.Rows.Sum(v =&gt; v.Valor))).ToList();   // GROUP BY CUBE (Loja, Ano)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<GroupingRow<T, TKey1, TKey2>> Cube<TKey1, TKey2>(Func<T, TKey1> key1, Func<T, TKey2> key2)
         => GroupingSetsCore(key1, key2, GroupingSetsEngine.Cube(2), "CUBE");
 
@@ -65,6 +85,12 @@ public sealed partial class Query<T>
     /// <param name="key3">3ª coluna.</param>
     /// <returns>Os grupos de todas as combinações, em ordem crescente de <c>GroupingId</c>.</returns>
     /// <exception cref="ArgumentNullException">Quando alguma chave é nula.</exception>
+    /// <example>
+    /// <code>
+    /// var cubo = vendas.Cube(v =&gt; v.Loja, v =&gt; v.Ano, v =&gt; v.Mes).Count();   // GROUP BY CUBE (Loja, Ano, Mes): até 8 agrupamentos
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<GroupingRow<T, TKey1, TKey2, TKey3>> Cube<TKey1, TKey2, TKey3>(Func<T, TKey1> key1, Func<T, TKey2> key2, Func<T, TKey3> key3)
         => GroupingSetsCore(key1, key2, key3, GroupingSetsEngine.Cube(3), "CUBE");
 
@@ -72,7 +98,6 @@ public sealed partial class Query<T>
     /// <c>GROUP BY GROUPING SETS (...)</c> com duas colunas: cada conjunto diz quais colunas agrupam
     /// (<c>(true, false)</c> = agrupa só por <paramref name="key1"/>; <c>(false, false)</c> = total geral).
     /// </summary>
-    /// <example><c>q.GroupingSets(f =&gt; f.Departamento, f =&gt; f.Cargo, (true, false), (false, true))</c> = <c>GROUPING SETS ((Departamento), (Cargo))</c></example>
     /// <typeparam name="TKey1">Tipo da 1ª chave.</typeparam>
     /// <typeparam name="TKey2">Tipo da 2ª chave.</typeparam>
     /// <param name="key1">1ª coluna.</param>
@@ -81,6 +106,12 @@ public sealed partial class Query<T>
     /// <returns>Os grupos de cada conjunto, na ordem dos conjuntos.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
     /// <exception cref="ArgumentException">Quando nenhum conjunto é informado.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.GroupingSets(f =&gt; f.Departamento?.Nome, f =&gt; f.Cargo, (true, false), (false, true)).ToList();   // GROUPING SETS ((Departamento), (Cargo))
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<GroupingRow<T, TKey1, TKey2>> GroupingSets<TKey1, TKey2>(Func<T, TKey1> key1, Func<T, TKey2> key2, params (bool Key1, bool Key2)[] sets)
     {
         ArgumentNullException.ThrowIfNull(sets);
@@ -98,6 +129,12 @@ public sealed partial class Query<T>
     /// <returns>Os grupos de cada conjunto, na ordem dos conjuntos.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
     /// <exception cref="ArgumentException">Quando nenhum conjunto é informado.</exception>
+    /// <example>
+    /// <code>
+    /// var r = vendas.GroupingSets(v =&gt; v.Loja, v =&gt; v.Ano, v =&gt; v.Mes, (true, true, false), (false, false, false)).ToList();   // GROUPING SETS ((Loja, Ano), ())
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<GroupingRow<T, TKey1, TKey2, TKey3>> GroupingSets<TKey1, TKey2, TKey3>(
         Func<T, TKey1> key1, Func<T, TKey2> key2, Func<T, TKey3> key3, params (bool Key1, bool Key2, bool Key3)[] sets)
     {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Contracts;
 using FluentQuery.Internal;
 using FluentQuery.Internal.Dml;
 using FluentQuery.Internal.Predicates;
@@ -15,6 +16,12 @@ public sealed partial class Query<T>
     /// <param name="rows">Linhas a inserir.</param>
     /// <returns>A nova tabela; <see cref="DmlResult{T}.Inserted"/> traz as linhas inseridas.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="rows"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Insert(entrada.Where(e =&gt; e.Quantidade &gt; 0));   // INSERT INTO estoque SELECT * FROM entrada WHERE Quantidade &gt; 0
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> Insert(IEnumerable<T> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -25,6 +32,12 @@ public sealed partial class Query<T>
     /// <param name="rows">Linhas a inserir.</param>
     /// <returns>A nova tabela.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="rows"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Insert(new Item("E5", 1), new Item("F6", 2));   // INSERT INTO estoque VALUES ('E5', 1), ('F6', 2)
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> Insert(params T[] rows) => Insert((IEnumerable<T>)rows);
 
     /// <summary><c>UPDATE tabela SET ...</c> sem <c>WHERE</c>: atualiza todas as linhas.</summary>
@@ -36,6 +49,7 @@ public sealed partial class Query<T>
     /// <param name="set">Nova linha a partir da atual (por exemplo, <c>f =&gt; f with { ... }</c>).</param>
     /// <returns>A nova tabela; <see cref="DmlResult{T}.Updated"/> traz os pares antigo/novo.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="set"/> é nulo.</exception>
+    [Pure]
     public DmlResult<T> Update(Func<T, T> set)
     {
         ArgumentNullException.ThrowIfNull(set);
@@ -58,6 +72,7 @@ public sealed partial class Query<T>
     /// <returns>A nova tabela.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
     /// <exception cref="ArgumentException">Quando <paramref name="where"/> usa algo além de condições.</exception>
+    [Pure]
     public DmlResult<T> Update(Func<T, T> set, Func<Query<T>, Query<T>> where)
     {
         ArgumentNullException.ThrowIfNull(set);
@@ -66,6 +81,12 @@ public sealed partial class Query<T>
 
     /// <summary><c>DELETE FROM tabela</c> sem <c>WHERE</c>: exclui todas as linhas, devolvendo-as em <see cref="DmlResult{T}.Deleted"/>.</summary>
     /// <returns>A nova tabela (vazia).</returns>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Delete();   // DELETE FROM estoque RETURNING *: r.Deleted tem as 3 linhas
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> Delete() => DmlEngine.Delete(Snapshot(), static _ => true, Options);
 
     /// <summary><c>DELETE FROM tabela WHERE condição</c>: exclui só as linhas em que a condição é <c>TRUE</c> (<c>UNKNOWN</c> não exclui).</summary>
@@ -73,6 +94,12 @@ public sealed partial class Query<T>
     /// <returns>A nova tabela.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="where"/> é nulo.</exception>
     /// <exception cref="ArgumentException">Quando <paramref name="where"/> usa algo além de condições.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Delete(w =&gt; w.Where(f =&gt; f.Ativo).IsFalse());   // DELETE FROM Funcionario WHERE Ativo IS FALSE: Carla (NULL) fica
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> Delete(Func<Query<T>, Query<T>> where) => DmlEngine.Delete(Snapshot(), WhereOf(where), Options);
 
     /// <summary>
@@ -80,6 +107,12 @@ public sealed partial class Query<T>
     /// (<see cref="DmlResult{T}.AffectedCount"/> é 0); use <see cref="Delete()"/> para obter as linhas excluídas.
     /// </summary>
     /// <returns>A nova tabela (vazia).</returns>
+    /// <example>
+    /// <code>
+    /// var vazia = estoque.AsQuery().Truncate().Rows.Count;   // TRUNCATE TABLE estoque: 0
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> Truncate() => DmlEngine.Truncate<T>(Options);
 
     /// <summary>
@@ -97,6 +130,12 @@ public sealed partial class Query<T>
     /// <returns>A nova tabela, com <see cref="DmlResult{T}.Inserted"/> e <see cref="DmlResult{T}.Updated"/>.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
     /// <exception cref="InvalidOperationException">Quando duas linhas de entrada têm a mesma chave.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Upsert(entrada, i =&gt; i.Sku);   // INSERT ... ON CONFLICT (Sku) DO UPDATE SET Quantidade = EXCLUDED.Quantidade
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> Upsert<TKey>(IEnumerable<T> rows, Func<T, TKey> key) => Upsert(rows, key, static (_, excluded) => excluded);
 
     /// <summary>
@@ -115,6 +154,7 @@ public sealed partial class Query<T>
     /// <returns>A nova tabela.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
     /// <exception cref="InvalidOperationException">Quando duas linhas de entrada têm a mesma chave.</exception>
+    [Pure]
     public DmlResult<T> Upsert<TKey>(IEnumerable<T> rows, Func<T, TKey> key, Func<T, T, T> onConflict)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -132,6 +172,12 @@ public sealed partial class Query<T>
     /// <param name="key">Chave de conflito.</param>
     /// <returns>A nova tabela; <see cref="DmlResult{T}.Inserted"/> traz só as linhas efetivamente inseridas.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().InsertOrIgnore(entrada, i =&gt; i.Sku);   // INSERT ... ON CONFLICT (Sku) DO NOTHING: só D4 entra
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> InsertOrIgnore<TKey>(IEnumerable<T> rows, Func<T, TKey> key)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -147,6 +193,16 @@ public sealed partial class Query<T>
     /// <param name="sourceKey">Chave da linha de origem.</param>
     /// <returns>Construtor em que se declaram as cláusulas <c>WHEN</c>.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery()
+    ///     .Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)   // MERGE INTO estoque e USING entrada n ON e.Sku = n.Sku
+    ///     .WhenMatchedUpdate((e, n) =&gt; e with { Quantidade = n.Quantidade })
+    ///     .WhenNotMatchedInsert(n =&gt; n)
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> Merge<TSource, TKey>(IEnumerable<TSource> source, Func<T, TKey> targetKey, Func<TSource, TKey> sourceKey)
         => Merge(source, targetKey, sourceKey, Comparers<TKey>.Equality);
 
@@ -159,6 +215,15 @@ public sealed partial class Query<T>
     /// <param name="comparer">Comparador de igualdade das chaves.</param>
     /// <returns>Construtor em que se declaram as cláusulas <c>WHEN</c>.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery()
+    ///     .Merge([new Item("a1", 7)], e =&gt; e.Sku, n =&gt; n.Sku, StringComparer.OrdinalIgnoreCase)   // ON e.Sku = n.Sku sem diferenciar caixa
+    ///     .WhenMatchedUpdate((e, n) =&gt; e with { Quantidade = n.Quantidade })
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> Merge<TSource, TKey>(IEnumerable<TSource> source, Func<T, TKey> targetKey, Func<TSource, TKey> sourceKey, IEqualityComparer<TKey> comparer)
     {
         ArgumentNullException.ThrowIfNull(source);

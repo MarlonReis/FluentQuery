@@ -1,3 +1,4 @@
+using System.Diagnostics.Contracts;
 namespace FluentQuery;
 
 /// <summary>
@@ -20,5 +21,12 @@ public static class Case
     /// <typeparam name="T">Tipo das linhas avaliadas.</typeparam>
     /// <typeparam name="TResult">Tipo do resultado.</typeparam>
     /// <returns>Expressão CASE vazia.</returns>
+    /// <example>
+    /// <code>
+    /// var faixa = Case.Of&lt;Funcionario, string&gt;().When(f =&gt; f.Idade &lt; 30, "Jovem").Else("Experiente");
+    /// var linhas = q.Select(f =&gt; new { f.Nome, Faixa = faixa(f) }).ToList();   // SELECT Nome, CASE WHEN Idade &lt; 30 THEN 'Jovem' ELSE 'Experiente' END
+    /// </code>
+    /// </example>
+    [Pure]
     public static CaseExpression<T, TResult> Of<T, TResult>() => new();
 }

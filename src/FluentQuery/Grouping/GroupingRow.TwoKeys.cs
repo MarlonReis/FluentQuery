@@ -13,6 +13,13 @@ namespace FluentQuery;
 /// <typeparam name="T">Tipo das linhas.</typeparam>
 /// <typeparam name="TKey1">Tipo da 1ª coluna de agrupamento.</typeparam>
 /// <typeparam name="TKey2">Tipo da 2ª coluna de agrupamento.</typeparam>
+/// <example>
+/// <code>
+/// var linhas = vendas.Cube(v =&gt; v.Loja, v =&gt; v.Ano)
+///     .Select(g =&gt; (g.GroupingId, Loja: g.Key1.OrNull(), Ano: g.Key2.ToNullable(), Total: g.Rows.Sum(v =&gt; v.Valor)))
+///     .ToList();   // GROUP BY CUBE (Loja, Ano), com GROUPING_ID(Loja, Ano)
+/// </code>
+/// </example>
 [DebuggerDisplay("({Key1}, {Key2}) GroupingId = {GroupingId}, {Rows.Count} linha(s)")]
 public sealed class GroupingRow<T, TKey1, TKey2>
 {

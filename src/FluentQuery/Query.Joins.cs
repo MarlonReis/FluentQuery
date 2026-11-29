@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Contracts;
 using FluentQuery.Internal.Joins;
 
 namespace FluentQuery;
@@ -20,6 +21,13 @@ public sealed partial class Query<T>
     /// <param name="result">Projeção de cada par casado.</param>
     /// <returns>Consulta sobre os pares casados.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.InnerJoin(lotacoes, f =&gt; f.DepartamentoId, l =&gt; l.DepartamentoId, (f, l) =&gt; (f.Nome, l.Sala)).ToList();
+    /// // SELECT f.Nome, l.Sala FROM Funcionario f INNER JOIN Lotacao l ON f.DepartamentoId = l.DepartamentoId (NULL não casa)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TResult> InnerJoin<TOther, TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<T, TOther, TResult> result)
     {
@@ -37,6 +45,13 @@ public sealed partial class Query<T>
     /// <param name="result">Projeção; o lado direito é <see cref="Maybe{T}"/> (use <c>.Select(...)</c>, <c>.OrNull()</c> ou <c>.ToNullable()</c>).</param>
     /// <returns>Consulta sobre o resultado.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.LeftJoin(lotacoes, f =&gt; f.DepartamentoId, l =&gt; l.DepartamentoId, (f, l) =&gt; (f.Nome, Sala: l.Select(x =&gt; x.Sala).GetValueOrDefault())).ToList();
+    /// // ... LEFT JOIN Lotacao: Carla aparece com Sala NULL
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TResult> LeftJoin<TOther, TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<T, Maybe<TOther>, TResult> result)
     {
@@ -54,6 +69,13 @@ public sealed partial class Query<T>
     /// <param name="result">Projeção; o lado esquerdo é <see cref="Maybe{T}"/>.</param>
     /// <returns>Consulta sobre o resultado, na ordem da outra coleção.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.RightJoin(lotacoes, f =&gt; f.DepartamentoId, l =&gt; l.DepartamentoId, (f, l) =&gt; (Nome: f.Select(x =&gt; x.Nome).GetValueOrDefault(), l.Sala)).ToList();
+    /// // ... RIGHT JOIN Lotacao: o Depósito aparece sem funcionário
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TResult> RightJoin<TOther, TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<Maybe<T>, TOther, TResult> result)
     {
@@ -71,6 +93,13 @@ public sealed partial class Query<T>
     /// <param name="result">Projeção; os dois lados são <see cref="Maybe{T}"/>.</param>
     /// <returns>Consulta sobre o resultado: pares e linhas da esquerda na ordem desta consulta, depois as da direita sem par.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.FullJoin(lotacoes, f =&gt; f.DepartamentoId, l =&gt; l.DepartamentoId, (f, l) =&gt; (f.HasValue, l.HasValue)).ToList();
+    /// // ... FULL JOIN: Carla sem lotação e o Depósito sem funcionário
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TResult> FullJoin<TOther, TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<Maybe<T>, Maybe<TOther>, TResult> result)
     {
@@ -85,6 +114,12 @@ public sealed partial class Query<T>
     /// <param name="result">Projeção de cada par.</param>
     /// <returns>Consulta sobre todos os pares.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var combinacoes = q.CrossJoin(departamentos, (f, d) =&gt; (f.Id, d.Id)).Count();   // CROSS JOIN: 5 x 3 = 15
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TResult> CrossJoin<TOther, TResult>(IEnumerable<TOther> other, Func<T, TOther, TResult> result)
     {
         ArgumentNullException.ThrowIfNull(other);

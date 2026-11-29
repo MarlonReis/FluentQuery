@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Contracts;
 using System.Linq.Expressions;
 using FluentQuery.Internal;
 
@@ -13,6 +14,12 @@ public static partial class Query
     /// <param name="columns">Colunas, na ordem de preferência. Compiladas com cache (<see cref="FluentQueryOptions.Default"/>).</param>
     /// <returns>O primeiro valor presente, ou o último nulo/ausente.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="columns"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// Maybe&lt;string?&gt; contato = Query.Coalesce(funcionarios[1], f =&gt; f.Email, f =&gt; f.Nome);   // COALESCE(Email, Nome) = 'Bruno'
+    /// </code>
+    /// </example>
+    [Pure]
     public static Maybe<TProp> Coalesce<T, TProp>(T item, params Expression<Func<T, TProp>>[] columns)
     {
         ArgumentNullException.ThrowIfNull(columns);

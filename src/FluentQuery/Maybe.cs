@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Contracts;
 
 namespace FluentQuery;
 
@@ -16,6 +17,13 @@ namespace FluentQuery;
 /// <para>O valor padrão (<c>default</c>) é <see cref="None"/> (ausente).</para>
 /// </remarks>
 /// <typeparam name="T">Tipo do valor.</typeparam>
+/// <example>
+/// <code>
+/// Maybe&lt;int&gt; maior = q.Max(f =&gt; f.Idade);   // MAX(Idade): Some(40)
+/// var texto = maior.HasValue ? maior.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "sem valores";
+/// var nenhum = q.Where(f =&gt; f.Idade).GreaterThan(99).Max(f =&gt; f.Idade).IsMissing;   // true: conjunto vazio
+/// </code>
+/// </example>
 [DebuggerDisplay("{ToString(),nq}")]
 public readonly struct Maybe<T> : IEquatable<Maybe<T>>
 {
@@ -37,6 +45,13 @@ public readonly struct Maybe<T> : IEquatable<Maybe<T>>
     /// <summary>Cria um <see cref="Maybe{T}"/> a partir de um valor; <see langword="null"/> vira <see cref="Null"/>.</summary>
     /// <param name="value">Valor lido.</param>
     /// <returns>Um <see cref="Maybe{T}"/> com valor, ou <see cref="Null"/>.</returns>
+    /// <example>
+    /// <code>
+    /// var cinco = Maybe&lt;int&gt;.Some(5);           // HasValue
+    /// var nulo = Maybe&lt;string?&gt;.Some(null);     // IsNull: Some(null) vira Null
+    /// </code>
+    /// </example>
+    [Pure]
     public static Maybe<T> Some(T value) => value is null ? Null : new(value, MaybeState.Value);
 
     /// <summary>Indica se há um valor não nulo.</summary>
@@ -60,16 +75,34 @@ public readonly struct Maybe<T> : IEquatable<Maybe<T>>
 
     /// <summary>O valor, ou <c>default</c> quando nulo ou ausente.</summary>
     /// <returns>O valor ou <c>default(T)</c>.</returns>
+    /// <example>
+    /// <code>
+    /// string? nome = Maybe&lt;string?&gt;.None.GetValueOrDefault();   // null
+    /// </code>
+    /// </example>
+    [Pure]
     public T? GetValueOrDefault() => HasValue ? _value : default;
 
     /// <summary>O valor, ou <paramref name="fallback"/> quando nulo ou ausente.</summary>
     /// <param name="fallback">Valor devolvido quando não há valor.</param>
     /// <returns>O valor ou <paramref name="fallback"/>.</returns>
+    /// <example>
+    /// <code>
+    /// int teto = q.Max(f =&gt; f.Idade).GetValueOrDefault(0);   // 40; 0 quando não há valores
+    /// </code>
+    /// </example>
+    [Pure]
     public T GetValueOrDefault(T fallback) => HasValue ? _value : fallback;
 
     /// <summary>Devolve este valor se houver; senão, <paramref name="other"/> (base do <c>COALESCE</c>).</summary>
     /// <param name="other">Alternativa.</param>
     /// <returns>O primeiro dos dois que tiver valor (ou <paramref name="other"/>).</returns>
+    /// <example>
+    /// <code>
+    /// var salario = q.Where(f =&gt; f.Id).EqualTo(99).Max(f =&gt; f.Idade).Or(Maybe&lt;int&gt;.Some(0));   // COALESCE(MAX(Idade), 0) = 0
+    /// </code>
+    /// </example>
+    [Pure]
     public Maybe<T> Or(Maybe<T> other) => HasValue ? this : other;
 
     /// <summary>Projeta o valor, mantendo nulo/ausente como está (útil no lado opcional de um JOIN externo).</summary>
@@ -77,6 +110,12 @@ public readonly struct Maybe<T> : IEquatable<Maybe<T>>
     /// <param name="selector">Projeção aplicada só quando há valor.</param>
     /// <returns>O valor projetado, ou nulo/ausente.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="selector"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// Maybe&lt;int&gt; meses = q.Max(f =&gt; f.Idade).Select(i =&gt; i * 12);   // Some(480); ausente continua ausente
+    /// </code>
+    /// </example>
+    [Pure]
     public Maybe<TResult> Select<TResult>(Func<T, TResult> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
@@ -89,6 +128,7 @@ public readonly struct Maybe<T> : IEquatable<Maybe<T>>
     }
 
     /// <inheritdoc/>
+    [Pure]
     public bool Equals(Maybe<T> other)
         => _state == other._state && (_state != MaybeState.Value || EqualityComparer<T>.Default.Equals(_value, other._value));
 

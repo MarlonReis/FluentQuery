@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Contracts;
 using System.Linq;
 using FluentQuery.Internal;
 
@@ -36,6 +37,7 @@ public static partial class Query
     /// <exception cref="ArgumentNullException">Quando <paramref name="anchor"/> ou <paramref name="step"/> é nulo.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="maxRecursion"/> é negativo.</exception>
     /// <exception cref="InvalidOperationException">Na execução, quando o limite de iterações é ultrapassado.</exception>
+    [Pure]
     public static Query<T> WithRecursive<T>(
         IEnumerable<T> anchor, Func<Query<T>, IEnumerable<T>> step, int maxRecursion = DefaultMaxRecursion, FluentQueryOptions? options = null)
         => Recursive(anchor, step, maxRecursion, options, comparer: null, distinct: false);
@@ -54,6 +56,15 @@ public static partial class Query
     /// <exception cref="ArgumentNullException">Quando <paramref name="anchor"/> ou <paramref name="step"/> é nulo.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="maxRecursion"/> é negativo.</exception>
     /// <exception cref="InvalidOperationException">Na execução, quando o limite de iterações é ultrapassado.</exception>
+    /// <example>
+    /// <code>
+    /// // Cadeia de gestores a partir do funcionário 5, sem repetir ninguém (UNION em vez de UNION ALL):
+    /// var gestores = Query.WithRecursiveDistinct(
+    ///     funcionarios.Where(f =&gt; f.Id == 5),
+    ///     atual =&gt; atual.InnerJoin(funcionarios, a =&gt; a.GerenteId, f =&gt; (int?)f.Id, (a, f) =&gt; f));
+    /// </code>
+    /// </example>
+    [Pure]
     public static Query<T> WithRecursiveDistinct<T>(
         IEnumerable<T> anchor, Func<Query<T>, IEnumerable<T>> step, IEqualityComparer<T>? comparer = null,
         int maxRecursion = DefaultMaxRecursion, FluentQueryOptions? options = null)

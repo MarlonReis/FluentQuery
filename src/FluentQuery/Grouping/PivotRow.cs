@@ -7,6 +7,14 @@ namespace FluentQuery;
 /// <typeparam name="TKey">Tipo da chave da linha.</typeparam>
 /// <typeparam name="TColumn">Tipo dos valores que viraram colunas.</typeparam>
 /// <typeparam name="TResult">Tipo do valor agregado.</typeparam>
+/// <example>
+/// <code>
+/// foreach (var linha in vendas.Pivot(v =&gt; v.Loja, v =&gt; v.Ano, v =&gt; v.Valor, Aggregators.SumOrZero&lt;decimal&gt;(), [2023, 2024]))
+/// {
+///     Console.WriteLine($"{linha.Key}: 2023 = {linha[2023]}, 2024 = {linha[2024]}");   // PIVOT (SUM(Valor) FOR Ano IN (2023, 2024))
+/// }
+/// </code>
+/// </example>
 [DebuggerDisplay("{Key}: {Values.Count} coluna(s)")]
 public sealed class PivotRow<TKey, TColumn, TResult>
     where TColumn : notnull

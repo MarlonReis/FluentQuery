@@ -46,11 +46,13 @@ ao reverter, os 20 voltaram a passar.
    `internal` para que a API pública seja pequena; quem precisar de um novo implementa `IValueOperator<TProp>`.
 4. **Variância.** `ICondition<T, out TProp>` é covariante para que extensões de texto aceitem `string` e `string?`
    sem avisos de nulidade (bug N1 da Fase 0).
-5. **Limite de ~30 linhas por método.** Ainda sem teste automático (exigirá um analisador Roslyn, previsto na Fase 5).
-   Medido por script na Fase 1: o maior método é `LikePattern.IsMatch`, com 29 linhas; cinco métodos acima de 30 foram
-   quebrados (`WindowEngine.Run`, `JoinKey.CanMatch`, `LikePattern.Parse`, `QueryState.Execute`, `JoinAlgorithms.Full`).
-   Na Fase 3, o mesmo script apontou mais três (`FrameResolver.RangeBound`, `SimilarToPattern.Translate`,
-   `Query.RecursiveRows`), também quebrados.
+5. **Limite de 30 linhas por método.** Verificado por `SourceRulesTests.NoMethodIsLongerThanTheLimit` desde a
+   Fase 5: o teste lê o código-fonte com Roslyn e conta as linhas do corpo de cada método, construtor, acessor e
+   função local. Antes disso, o limite era medido por script: na Fase 1, cinco métodos acima de 30 linhas foram
+   quebrados (`WindowEngine.Run`, `JoinKey.CanMatch`, `LikePattern.Parse`, `QueryState.Execute`,
+   `JoinAlgorithms.Full`); na Fase 3, mais três (`FrameResolver.RangeBound`, `SimilarToPattern.Translate`,
+   `Query.RecursiveRows`); na Fase 5, o teste apontou `MemberPath.VisitMethodCall` (33 linhas), dividido em
+   `VisitExtensionCall` e `VisitStaticCall`.
 
 ## Mapa de componentes
 

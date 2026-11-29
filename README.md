@@ -1,10 +1,12 @@
 # FluentQuery
 
-Consultas fluentes em memória com semântica de SQL sobre coleções .NET.
+Consultas fluentes em memória com a semântica do SQL sobre coleções .NET: `NULL` com lógica de três valores,
+caminhos null-safe, `GROUP BY` com `ROLLUP`/`CUBE`, junções, janelas com `ROWS`/`RANGE`/`GROUPS`, CTE recursiva,
+`PIVOT` e DML funcional (`INSERT`, `UPDATE`, `DELETE`, `UPSERT`, `MERGE`). O pacote principal depende só da BCL.
 
 ```csharp
 var resultado = funcionarios.AsQuery()
-    .Where(f => f.Departamento.Nome).EqualTo("TI")      // caminho null-safe: sem NullReferenceException
+    .Where(f => f.Departamento!.Nome).EqualTo("TI")      // caminho null-safe: sem NullReferenceException
     .And(f => f.Salario).Between(5000m, 9000m)
     .OrderByDescending(f => f.Salario, NullOrdering.Last)
     .Take(10);
@@ -12,23 +14,84 @@ var resultado = funcionarios.AsQuery()
 //      ORDER BY salario DESC NULLS LAST FETCH FIRST 10 ROWS ONLY
 ```
 
-Status: em desenvolvimento (Fases 0 a 4 de 7 concluídas). Plano, decisões e progresso em `docs/`; regras de NULL em [`docs/semantica-null.md`](docs/semantica-null.md) e mapa dos recursos SQL em [`docs/cobertura-sql.md`](docs/cobertura-sql.md).
+## Instalação
 
-## DML funcional
+```bash
+dotnet add package FluentQuery                                   # núcleo, já com os analisadores FQ0001–FQ0003
+dotnet add package FluentQuery.InPlace                           # opcional: DML que altera a própria lista
+dotnet add package FluentQuery.Xml                               # opcional: consultas sobre documentos XML
+dotnet add package FluentQuery.Extensions.DependencyInjection    # opcional: services.AddFluentQuery()
+```
+
+Alvo: .NET 8 ou superior.
+
+## Por que usar
+
+- **O mesmo resultado do banco.** Cada recurso tem testes de paridade que rodam a mesma consulta no SQLite e
+  comparam linha a linha. `WHERE` só aceita `TRUE`, `NULL = NULL` é `UNKNOWN`, `SUM` de nada é `NULL`, `AND` tem
+  precedência sobre `OR`.
+- **Sem `NullReferenceException`.** `f => f.Departamento!.Gerente!.Nome` vale `NULL` quando qualquer objeto do
+  caminho é nulo.
+- **Imutável e adiada.** Cada método devolve uma consulta nova; nada roda até a enumeração.
+- **Documentada no IntelliSense.** Todo tipo e método público tem descrição em português, o SQL equivalente e um
+  exemplo que é compilado e executado nos testes.
+- **Analisadores incluídos.** Avisos para predicados C# que ignoram `NULL` (FQ0001), `EqualTo(null)` (FQ0002) e
+  resultados descartados (FQ0003), com correção automática.
+
+## Exemplos rápidos
 
 ```csharp
-var r = funcionarios.AsQuery().Update(
-    f => f with { Salario = f.Salario * 1.1m },
-    w => w.Where(f => f.Departamento.Nome).EqualTo("TI"));   // só TRUE atualiza; UNKNOWN não
-// r.Rows: nova tabela (a lista original não muda); r.Updated: pares OLD/NEW (RETURNING)
+// GROUP BY com HAVING
+var porDepto = q.GroupBy(f => f.Departamento?.Nome)
+    .Having(g => g.Count() > 1)
+    .Select(g => new { Depto = g.Key, Media = g.Average(f => f.Salario) })
+    .ToList();
+
+// Janela: ranking por departamento
+var ranking = q.WithRank(f => f.Salario, partitionBy: f => f.Departamento?.Nome, descending: true).ToList();
+
+// DML funcional: a lista original não muda
+var r = q.Update(f => f with { Salario = f.Salario * 1.1m },
+                 w => w.Where(f => f.Departamento!.Nome).EqualTo("TI"));   // só TRUE atualiza; UNKNOWN não
+var novaTabela = r.Rows;
+var antesDepois = r.Updated;    // pares OLD/NEW, como RETURNING
 ```
 
 `Insert`, `Delete`, `Truncate`, `Upsert` (`ON CONFLICT`), `InsertOrIgnore` e `Merge(...).When...().Execute()` seguem o
-mesmo modelo. Para alterar a própria lista, use o pacote opcional `FluentQuery.InPlace` (`UpdateInPlace`, `DeleteInPlace`...).
+mesmo modelo. Para alterar a própria lista, use `FluentQuery.InPlace` (`UpdateInPlace`, `DeleteInPlace`...).
 
-## Build
+## Documentação
+
+| Documento | Conteúdo |
+| --- | --- |
+| [Guia](docs/guia.md) | A biblioteca do zero, na ordem em que um `SELECT` é escrito |
+| [Cookbook](docs/cookbook.md) | Receitas: top N por grupo, paginação estável, subtotais, PIVOT, organograma, sincronização |
+| [Semântica de NULL](docs/semantica-null.md) | Tabela de cada operador com `NULL`, conferida contra o SQLite |
+| [Cobertura SQL](docs/cobertura-sql.md) | Mapa de cada recurso SQL para a API |
+| [Estudo](docs/estudo/README.md) | Como a biblioteca funciona por dentro |
+| [SOLID](docs/SOLID.md) | Princípios de design e os testes que os verificam |
+| [ADRs](docs/adr/) | Decisões de arquitetura |
+| [CHANGELOG](CHANGELOG.md) | Mudanças por versão |
+
+A referência da API é gerada com DocFX: `docfx docs/docfx.json --serve`.
+
+## Desenvolvimento
 
 ```bash
 dotnet build -warnaserror
 dotnet test
 ```
+
+| Projeto de teste | O que verifica |
+| --- | --- |
+| `FluentQuery.Tests` | Comportamento da API |
+| `FluentQuery.ParityTests` | Mesmo resultado que o SQLite para cada recurso |
+| `FluentQuery.ArchitectureTests` | Regras SOLID e de dependência |
+| `FluentQuery.DocTests` | Todos os exemplos dos XML docs e dos blocos `csharp` em Markdown compilam e rodam |
+| `FluentQuery.Analyzers.Tests` | Diagnósticos e correções FQ0001–FQ0003 |
+
+Nos arquivos Markdown, blocos `csharp` são compilados pelos doc-tests; use `cs` para trechos ilustrativos.
+
+## Licença
+
+MIT.

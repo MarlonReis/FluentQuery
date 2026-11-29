@@ -4,6 +4,33 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Fase 5: documentação, doc-tests e analisadores
+
+Decisões no ADR 0011.
+
+#### Adicionado
+- XML docs em português em todos os membros públicos dos quatro pacotes, com SQL equivalente e `<example>`
+  (CS1591 = 0).
+- `tests/FluentQuery.DocTests`: compila e executa cada `<example><code>` dos XML docs e cada bloco `csharp` do
+  README e de `docs/`; um teste com Roslyn exige exemplo em todo tipo e método público.
+- Analisadores no pacote `FluentQuery` (pasta `analyzers/dotnet/cs`): FQ0001 (predicado C# booleano em `Where`/
+  `And`/`Or`, com CodeFix para `Filter`), FQ0002 (`EqualTo(null)`/`NotEqualTo(null)`, com CodeFix para
+  `IsNull()`/`IsNotNull()`) e FQ0003 (resultado de método puro descartado). 28 testes em
+  `tests/FluentQuery.Analyzers.Tests`.
+- `[Pure]` em 310 métodos do núcleo e do `FluentQuery.Xml` (com `CONTRACTS_FULL` para que o atributo seja emitido);
+  `[StringSyntax(Xml)]` em `XmlQuery.FromXml`.
+- `IsTrue()`/`IsFalse()` para colunas `bool?`.
+- Documentação: `docs/guia.md`, `docs/cookbook.md`, `docs/estudo/` (arquitetura, lógica de três valores, caminhos
+  null-safe, frames de janela, DML), README reescrito e site DocFX (`docs/docfx.json`, sem avisos).
+- Teste de arquitetura `NoMethodIsLongerThanTheLimit` (30 linhas por método, com Roslyn).
+- Paridade com o SQLite: 5 casos de `IS [NOT] TRUE/FALSE`.
+
+#### Alterado
+- **Comportamento:** `IsTrue()`/`IsFalse()` (e `Not().IsTrue()`/`Not().IsFalse()`) nunca devolvem `UNKNOWN`, como
+  `IS [NOT] TRUE/FALSE` do SQL. Antes, `Not().IsTrue()` descartava linhas cuja coluna era `NULL` ou cujo caminho
+  era interrompido; agora elas entram (`NULL IS NOT TRUE` = `TRUE`).
+- Métodos puros chamados sem usar o resultado agora geram CA1806 e FQ0003 no código consumidor.
+
 ### Fase 4: DML funcional e pacote `FluentQuery.InPlace`
 
 Decisões no ADR 0010.

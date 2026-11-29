@@ -85,30 +85,9 @@ internal static class MemberPath
         {
             if (node.Object is null)
             {
-                // Método de extensão (e.Itens.Any()): o "this" nulo também torna o valor ausente,
-                // como se fosse um método de instância. Métodos estáticos comuns não são afetados.
-                if (node.Method.IsDefined(typeof(ExtensionAttribute), inherit: false) && node.Arguments.Count > 0)
-                {
-                    var arguments = new Expression[node.Arguments.Count];
-                    arguments[0] = Checked(Visit(node.Arguments[0]));
-                    for (var i = 1; i < arguments.Length; i++)
-                    {
-                        arguments[i] = Visit(node.Arguments[i]);
-                    }
-
-                    return node.Update(null, arguments);
-                }
-
-                // Função escalar (método estático comum, como SqlFunctions.Coalesce): um caminho nulo dentro de um
-                // argumento anulável vira NULL só naquele argumento, como uma coluna NULL passada a uma função SQL.
-                var args = new Expression[node.Arguments.Count];
-                for (var i = 0; i < args.Length; i++)
-                {
-                    var argument = node.Arguments[i];
-                    args[i] = argument is NewArrayExpression || !CanBeNull(argument.Type) ? Visit(argument) : NullPropagating(argument);
-                }
-
-                return node.Update(null, args);
+                return node.Method.IsDefined(typeof(ExtensionAttribute), inherit: false) && node.Arguments.Count > 0
+                    ? VisitExtensionCall(node)
+                    : VisitStaticCall(node);
             }
 
             var target = Visit(node.Object);
@@ -116,6 +95,34 @@ internal static class MemberPath
                 && node.Method.Name is nameof(Nullable<int>.GetValueOrDefault) or nameof(Nullable<int>.HasValue);
 
             return node.Update(isSafeOnNullable ? target : Checked(target), Visit(node.Arguments));
+        }
+
+        // Método de extensão (e.Itens.Any()): o "this" nulo também torna o valor ausente,
+        // como se fosse um método de instância. Métodos estáticos comuns não são afetados.
+        private MethodCallExpression VisitExtensionCall(MethodCallExpression node)
+        {
+            var arguments = new Expression[node.Arguments.Count];
+            arguments[0] = Checked(Visit(node.Arguments[0]));
+            for (var i = 1; i < arguments.Length; i++)
+            {
+                arguments[i] = Visit(node.Arguments[i]);
+            }
+
+            return node.Update(null, arguments);
+        }
+
+        // Função escalar (método estático comum, como SqlFunctions.Coalesce): um caminho nulo dentro de um
+        // argumento anulável vira NULL só naquele argumento, como uma coluna NULL passada a uma função SQL.
+        private MethodCallExpression VisitStaticCall(MethodCallExpression node)
+        {
+            var args = new Expression[node.Arguments.Count];
+            for (var i = 0; i < args.Length; i++)
+            {
+                var argument = node.Arguments[i];
+                args[i] = argument is NewArrayExpression || !CanBeNull(argument.Type) ? Visit(argument) : NullPropagating(argument);
+            }
+
+            return node.Update(null, args);
         }
 
         // params de funções escalares (Concat(a, b, c)): cada elemento é um argumento independente.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Contracts;
 using System.Linq;
 using FluentQuery.Internal.Dml;
 
@@ -61,6 +62,14 @@ public sealed class MergeBuilder<T, TSource, TKey>
     /// <param name="update">Nova linha a partir da linha de destino e da de origem (por exemplo, <c>(t, s) =&gt; t with { ... }</c>).</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="update"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenMatchedUpdate((e, n) =&gt; e with { Quantidade = n.Quantidade })   // WHEN MATCHED THEN UPDATE SET Quantidade = n.Quantidade
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenMatchedUpdate(Func<T, TSource, T> update) => WhenMatchedUpdate(static (_, _) => true, update);
 
     /// <summary><c>WHEN MATCHED AND condição THEN UPDATE</c>.</summary>
@@ -68,6 +77,14 @@ public sealed class MergeBuilder<T, TSource, TKey>
     /// <param name="update">Nova linha a partir da linha de destino e da de origem.</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenMatchedUpdate((e, n) =&gt; n.Quantidade &gt; e.Quantidade, (e, n) =&gt; e with { Quantidade = n.Quantidade })   // WHEN MATCHED AND n.Quantidade &gt; e.Quantidade THEN UPDATE
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenMatchedUpdate(Func<T, TSource, bool> condition, Func<T, TSource, T> update)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -77,12 +94,26 @@ public sealed class MergeBuilder<T, TSource, TKey>
 
     /// <summary><c>WHEN MATCHED THEN DELETE</c>.</summary>
     /// <returns>Novo construtor.</returns>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku).WhenMatchedDelete().Execute();   // WHEN MATCHED THEN DELETE: remove A1 e C3
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenMatchedDelete() => WhenMatchedDelete(static (_, _) => true);
 
     /// <summary><c>WHEN MATCHED AND condição THEN DELETE</c>.</summary>
     /// <param name="condition">Condição adicional sobre o par destino/origem.</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenMatchedDelete((e, n) =&gt; n.Quantidade == 0)   // WHEN MATCHED AND n.Quantidade = 0 THEN DELETE
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenMatchedDelete(Func<T, TSource, bool> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -93,6 +124,14 @@ public sealed class MergeBuilder<T, TSource, TKey>
     /// <param name="insert">Linha a inserir a partir da linha de origem.</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="insert"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenNotMatchedInsert(n =&gt; n)   // WHEN NOT MATCHED THEN INSERT VALUES (n.Sku, n.Quantidade): insere D4
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenNotMatchedInsert(Func<TSource, T> insert) => WhenNotMatchedInsert(static _ => true, insert);
 
     /// <summary><c>WHEN NOT MATCHED AND condição THEN INSERT</c>.</summary>
@@ -100,6 +139,14 @@ public sealed class MergeBuilder<T, TSource, TKey>
     /// <param name="insert">Linha a inserir a partir da linha de origem.</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenNotMatchedInsert(n =&gt; n.Quantidade &gt; 0, n =&gt; n)   // WHEN NOT MATCHED AND n.Quantidade &gt; 0 THEN INSERT
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenNotMatchedInsert(Func<TSource, bool> condition, Func<TSource, T> insert)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -111,6 +158,14 @@ public sealed class MergeBuilder<T, TSource, TKey>
     /// <param name="update">Nova linha a partir da linha de destino.</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="update"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenNotMatchedBySourceUpdate(e =&gt; e with { Quantidade = 0 })   // WHEN NOT MATCHED BY SOURCE THEN UPDATE SET Quantidade = 0: zera B2
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenNotMatchedBySourceUpdate(Func<T, T> update) => WhenNotMatchedBySourceUpdate(static _ => true, update);
 
     /// <summary><c>WHEN NOT MATCHED BY SOURCE AND condição THEN UPDATE</c>.</summary>
@@ -118,6 +173,14 @@ public sealed class MergeBuilder<T, TSource, TKey>
     /// <param name="update">Nova linha a partir da linha de destino.</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenNotMatchedBySourceUpdate(e =&gt; e.Quantidade &gt; 0, e =&gt; e with { Quantidade = 0 })   // WHEN NOT MATCHED BY SOURCE AND Quantidade &gt; 0 THEN UPDATE
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenNotMatchedBySourceUpdate(Func<T, bool> condition, Func<T, T> update)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -127,12 +190,30 @@ public sealed class MergeBuilder<T, TSource, TKey>
 
     /// <summary><c>WHEN NOT MATCHED BY SOURCE THEN DELETE</c>: exclui as linhas de destino sem par na origem (sincronização completa).</summary>
     /// <returns>Novo construtor.</returns>
+    /// <example>
+    /// <code>
+    /// var sincronizado = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenMatchedUpdate((e, n) =&gt; e with { Quantidade = n.Quantidade })
+    ///     .WhenNotMatchedInsert(n =&gt; n)
+    ///     .WhenNotMatchedBySourceDelete()   // a tabela passa a ser igual à origem
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenNotMatchedBySourceDelete() => WhenNotMatchedBySourceDelete(static _ => true);
 
     /// <summary><c>WHEN NOT MATCHED BY SOURCE AND condição THEN DELETE</c>.</summary>
     /// <param name="condition">Condição sobre a linha de destino.</param>
     /// <returns>Novo construtor.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku)
+    ///     .WhenNotMatchedBySourceDelete(e =&gt; e.Quantidade == 0)   // WHEN NOT MATCHED BY SOURCE AND Quantidade = 0 THEN DELETE
+    ///     .Execute();
+    /// </code>
+    /// </example>
+    [Pure]
     public MergeBuilder<T, TSource, TKey> WhenNotMatchedBySourceDelete(Func<T, bool> condition)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -142,6 +223,14 @@ public sealed class MergeBuilder<T, TSource, TKey>
     /// <summary>Executa o <c>MERGE</c>: lê o destino e a origem neste momento (instantâneo) e não altera nenhum dos dois.</summary>
     /// <returns>A nova tabela e as linhas inseridas, atualizadas e excluídas.</returns>
     /// <exception cref="InvalidOperationException">Quando uma linha de destino seria afetada por mais de uma linha de origem.</exception>
+    /// <example>
+    /// <code>
+    /// var comando = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku).WhenNotMatchedInsert(n =&gt; n);
+    /// var r = comando.Execute();   // lê estoque e entrada agora
+    /// var afetadas = r.AffectedCount;   // 1 (D4 inserido)
+    /// </code>
+    /// </example>
+    [Pure]
     public DmlResult<T> Execute()
         => new MergeEngine<T, TSource, TKey>([.. _source], _targetKey, _sourceKey, _comparer, _clauses).Execute([.. _target], _target.Options);
 

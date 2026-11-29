@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.Contracts;
 
 namespace FluentQuery;
 
@@ -57,15 +58,33 @@ public readonly struct SqlBool : IEquatable<SqlBool>
     /// <summary>Converte um <see cref="bool"/> em <see cref="True"/> ou <see cref="False"/>.</summary>
     /// <param name="value">Valor booleano.</param>
     /// <returns>O valor lógico correspondente.</returns>
+    /// <example>
+    /// <code>
+    /// SqlBool verdadeiro = SqlBool.FromBoolean(true);   // TRUE
+    /// </code>
+    /// </example>
+    [Pure]
     public static SqlBool FromBoolean(bool value) => value ? True : False;
 
     /// <summary>Converte um <see cref="bool"/> anulável: <see langword="null"/> vira <see cref="Unknown"/>.</summary>
     /// <param name="value">Valor booleano anulável.</param>
     /// <returns>O valor lógico correspondente.</returns>
+    /// <example>
+    /// <code>
+    /// SqlBool ativo = SqlBool.FromNullable(funcionarios[2].Ativo);   // UNKNOWN: Carla tem Ativo NULL
+    /// </code>
+    /// </example>
+    [Pure]
     public static SqlBool FromNullable(bool? value) => value is { } v ? FromBoolean(v) : Unknown;
 
     /// <summary>Converte para <see cref="bool"/> anulável (<see cref="Unknown"/> vira <see langword="null"/>).</summary>
     /// <returns><see langword="true"/>, <see langword="false"/> ou <see langword="null"/>.</returns>
+    /// <example>
+    /// <code>
+    /// bool? valor = SqlBool.Unknown.ToNullable();   // null
+    /// </code>
+    /// </example>
+    [Pure]
     public bool? ToNullable() => _value == 0 ? null : _value > 0;
 
     /// <summary>Conversão implícita de <see cref="bool"/>.</summary>
@@ -115,17 +134,35 @@ public readonly struct SqlBool : IEquatable<SqlBool>
     /// <param name="left">Operando esquerdo.</param>
     /// <param name="right">Operando direito.</param>
     /// <returns>O resultado.</returns>
+    /// <example>
+    /// <code>
+    /// var r = SqlBool.And(SqlBool.Unknown, SqlBool.False);   // FALSE: UNKNOWN AND FALSE = FALSE
+    /// </code>
+    /// </example>
+    [Pure]
     public static SqlBool And(SqlBool left, SqlBool right) => new(Math.Min(left._value, right._value));
 
     /// <summary><c>a OR b</c>.</summary>
     /// <param name="left">Operando esquerdo.</param>
     /// <param name="right">Operando direito.</param>
     /// <returns>O resultado.</returns>
+    /// <example>
+    /// <code>
+    /// var r = SqlBool.Or(SqlBool.Unknown, SqlBool.True);   // TRUE: UNKNOWN OR TRUE = TRUE
+    /// </code>
+    /// </example>
+    [Pure]
     public static SqlBool Or(SqlBool left, SqlBool right) => new(Math.Max(left._value, right._value));
 
     /// <summary><c>NOT a</c>.</summary>
     /// <param name="value">Operando.</param>
     /// <returns>O resultado.</returns>
+    /// <example>
+    /// <code>
+    /// var r = SqlBool.Not(SqlBool.Unknown);   // UNKNOWN: NOT UNKNOWN = UNKNOWN
+    /// </code>
+    /// </example>
+    [Pure]
     public static SqlBool Not(SqlBool value) => new((sbyte)-value._value);
 
     /// <summary>Alternativa nomeada de <c>operator &amp;</c> (exigida pela CA2225); prefira <see cref="And"/>.</summary>
@@ -149,6 +186,7 @@ public readonly struct SqlBool : IEquatable<SqlBool>
     public static SqlBool LogicalNot(SqlBool value) => Not(value);
 
     /// <inheritdoc/>
+    [Pure]
     public bool Equals(SqlBool other) => _value == other._value;
 
     /// <inheritdoc/>

@@ -1,0 +1,27 @@
+$ dotnet build -warnaserror --no-incremental
+    0 Warning(s)
+    0 Error(s)
+Time Elapsed 00:00:15.36
+(CS1591 ativo em todas as bibliotecas via GenerateDocumentationFile: 0 ocorrências)
+
+$ dotnet test --collect:"XPlat Code Coverage"
+Passed!  - Failed:     0, Passed:    28, Skipped:     0, Total:    28, Duration: 2 s - FluentQuery.Analyzers.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   159, Skipped:     0, Total:   159, Duration: 205 ms - FluentQuery.ParityTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    30, Skipped:     0, Total:    30, Duration: 565 ms - FluentQuery.ArchitectureTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 2 s - FluentQuery.DocTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   217, Skipped:     0, Total:   217, Duration: 549 ms - FluentQuery.Tests.dll (net8.0)
+
+Cobertura (FluentQuery.Tests, coverlet): núcleo linhas 98,3%, ramos 94,8%; InPlace linhas 98,8%, ramos 100%; Xml linhas 93,2%, ramos 100%; DI 100%/100%
+Cobertura (FluentQuery.Analyzers.Tests): FluentQuery.Analyzers linhas 97,1%, ramos 83,6%
+
+Doc-tests: 381 exemplos de XML doc (núcleo 360, InPlace 11, Xml 7, DI 3) e 39 blocos csharp em Markdown, todos compilados e executados.
+Verificação do harness: inserir 'int quebra = "x";' no primeiro bloco do cookbook faz o teste falhar com
+  docs/cookbook.md#1: CS0029 Cannot implicitly convert type 'string' to 'int'
+  Failed!  - Failed:     2, Passed:     2, Skipped:     0, Total:     4
+
+$ docfx docs/docfx.json --warningsAsErrors
+Building 23 file(s) in ConceptualDocumentProcessor(BuildConceptualDocument=>ValidateConceptualDocumentMetadata)...
+Applying templates to 452 model(s)...
+XRef map exported.
+Extracting index data from 450 html files
+exit=0, 0 avisos

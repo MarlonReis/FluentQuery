@@ -9,3 +9,9 @@ artifacts/
 *.nupkg
 *.snupkg
 .DS_Store
+
+# DocFX
+docs/_site/
+docs/api/*.yml
+docs/api/.manifest
+docs/obj/

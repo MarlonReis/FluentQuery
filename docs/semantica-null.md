@@ -37,6 +37,9 @@ O tipo `SqlBool` é público e tem esses operadores (`&`, `|`, `!`), para estudo
 | `col = v`, `<>`, `>`, `<`, `>=`, `<=` | `UNKNOWN` se `col` é NULL | `.Where(f => f.Salario).GreaterThan(6000m)` |
 | `col = NULL` (literal) | sempre `UNKNOWN`, também negado | `.Where(f => f.Salario).EqualTo(null)` não devolve nada |
 | `col IS NULL` / `IS NOT NULL` | nunca `UNKNOWN` | `.Where(f => f.Salario).IsNull()` |
+| `col IS TRUE` / `IS FALSE` | nunca `UNKNOWN`: `NULL IS TRUE` é `FALSE` | `.Where(f => f.Ativo).IsTrue()` |
+| `col IS NOT TRUE` / `IS NOT FALSE` | `TRUE` para NULL | `.Where(f => f.Ativo).Not().IsTrue()` inclui os nulos |
+| `col IS [NOT] DISTINCT FROM v` | nunca `UNKNOWN`: NULL é igual a NULL | `.IsDistinctFrom(5000m)` inclui salários nulos |
 | `NOT (pred)` | `UNKNOWN` continua `UNKNOWN` | `.AndNotGroup(g => g.Where(f => f.Salario).GreaterThan(6000m))` exclui salários nulos |
 | `col IN (a, b)` | `UNKNOWN` se `col` é NULL | `.In(1, 2)` |
 | `col IN (a, NULL)` | `TRUE` se achou, senão `UNKNOWN` (nunca `FALSE`) | `.In(5000m, null)` |

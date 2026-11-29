@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Contracts;
 using FluentQuery.Internal;
 using FluentQuery.Internal.Operators;
 using FluentQuery.Internal.Text;
@@ -6,6 +7,12 @@ using FluentQuery.Internal.Text;
 namespace FluentQuery;
 
 /// <summary>Operadores de texto para <see cref="ICondition{T, TProp}"/> (LIKE, ILIKE, prefixo, sufixo, contém).</summary>
+/// <example>
+/// <code>
+/// var comA = q.Where(f =&gt; f.Nome).Like("A%");                     // WHERE Nome LIKE 'A%'
+/// var semCaixa = q.Where(f =&gt; f.Nome).ILike("%a");                // WHERE Nome ILIKE '%a'
+/// </code>
+/// </example>
 public static class StringConditionExtensions
 {
     /// <summary><c>coluna LIKE padrão [ESCAPE c]</c>: <c>%</c> casa qualquer sequência, <c>_</c> casa um caractere. Diferencia maiúsculas.</summary>
@@ -16,6 +23,13 @@ public static class StringConditionExtensions
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
     /// <exception cref="FormatException">Quando o padrão termina com o caractere de escape.</exception>
+    /// <example>
+    /// <code>
+    /// var comA = q.Where(f =&gt; f.Nome).Like("A%");                          // WHERE Nome LIKE 'A%': Ana
+    /// var porcento = q.Where(f =&gt; f.Codigo).Like("AB!%%", escape: '!');    // WHERE Codigo LIKE 'AB!%%' ESCAPE '!'
+    /// </code>
+    /// </example>
+    [Pure]
     public static Query<T> Like<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
         => LikeCore(condition, pattern, escape, ignoreCase: false);
 
@@ -27,6 +41,12 @@ public static class StringConditionExtensions
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
     /// <exception cref="FormatException">Quando o padrão termina com o caractere de escape.</exception>
+    /// <example>
+    /// <code>
+    /// var terminaEmA = q.Where(f =&gt; f.Nome).ILike("%A");   // WHERE Nome ILIKE '%A': Ana, Carla
+    /// </code>
+    /// </example>
+    [Pure]
     public static Query<T> ILike<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
         => LikeCore(condition, pattern, escape, ignoreCase: true);
 
@@ -48,6 +68,7 @@ public static class StringConditionExtensions
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
     /// <exception cref="FormatException">Quando o padrão é inválido.</exception>
+    [Pure]
     public static Query<T> SimilarTo<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -63,6 +84,12 @@ public static class StringConditionExtensions
     /// <param name="comparison">Comparação de texto (padrão: ordinal).</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="prefix"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var comecaComB = q.Where(f =&gt; f.Nome).StartsWith("b", StringComparison.OrdinalIgnoreCase);   // WHERE Nome ILIKE 'b%'
+    /// </code>
+    /// </example>
+    [Pure]
     public static Query<T> StartsWith<T>(this ICondition<T, string?> condition, string prefix, StringComparison comparison = StringComparison.Ordinal)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -77,6 +104,12 @@ public static class StringConditionExtensions
     /// <param name="comparison">Comparação de texto (padrão: ordinal).</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="suffix"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var empresa = q.Where(f =&gt; f.Email).EndsWith("@empresa.com");   // WHERE Email LIKE '%@empresa.com'
+    /// </code>
+    /// </example>
+    [Pure]
     public static Query<T> EndsWith<T>(this ICondition<T, string?> condition, string suffix, StringComparison comparison = StringComparison.Ordinal)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -91,6 +124,12 @@ public static class StringConditionExtensions
     /// <param name="comparison">Comparação de texto (padrão: ordinal).</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="value"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var comAr = q.Where(f =&gt; f.Nome).Contains("ar");   // WHERE Nome LIKE '%ar%': Carla
+    /// </code>
+    /// </example>
+    [Pure]
     public static Query<T> Contains<T>(this ICondition<T, string?> condition, string value, StringComparison comparison = StringComparison.Ordinal)
     {
         ArgumentNullException.ThrowIfNull(condition);
@@ -104,6 +143,12 @@ public static class StringConditionExtensions
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="value"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var ana = q.Where(f =&gt; f.Nome).EqualToIgnoreCase("ANA");   // WHERE UPPER(Nome) = UPPER('ANA')
+    /// </code>
+    /// </example>
+    [Pure]
     public static Query<T> EqualToIgnoreCase<T>(this ICondition<T, string?> condition, string value)
     {
         ArgumentNullException.ThrowIfNull(condition);

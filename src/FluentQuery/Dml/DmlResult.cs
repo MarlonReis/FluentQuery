@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Contracts;
 using System.Globalization;
 
 namespace FluentQuery;
@@ -17,6 +18,13 @@ namespace FluentQuery;
 /// <para>Para alterar a própria lista, use o pacote opcional <c>FluentQuery.InPlace</c>.</para>
 /// </remarks>
 /// <typeparam name="T">Tipo das linhas.</typeparam>
+/// <example>
+/// <code>
+/// DmlResult&lt;Item&gt; r = estoque.AsQuery().Delete(w =&gt; w.Where(i =&gt; i.Quantidade).EqualTo(0));   // DELETE ... RETURNING *
+/// var restantes = r.Rows.Count;        // 2 (a lista estoque continua com 3)
+/// var excluido = r.Deleted[0].Sku;     // "B2"
+/// </code>
+/// </example>
 [DebuggerDisplay("{ToString(),nq}")]
 public sealed class DmlResult<T>
 {
@@ -49,6 +57,16 @@ public sealed class DmlResult<T>
 
     /// <summary>Continua consultando a nova tabela, com as mesmas opções da consulta que originou o comando.</summary>
     /// <returns>Uma consulta sobre <see cref="Rows"/>.</returns>
+    /// <example>
+    /// <code>
+    /// var maiores = estoque.AsQuery()
+    ///     .Insert(new Item("E5", 50))
+    ///     .AsQuery()
+    ///     .Where(i =&gt; i.Quantidade).GreaterThan(5)
+    ///     .ToList();   // continua consultando a nova tabela: A1 e E5
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> AsQuery() => Query.From(Rows, _options);
 
     /// <summary>Resumo do comando, por exemplo <c>2 inserida(s), 1 atualizada(s), 0 excluída(s); 10 linha(s) na tabela</c>.</summary>

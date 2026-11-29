@@ -12,6 +12,15 @@ namespace FluentQuery;
 /// </remarks>
 /// <typeparam name="T">Tipo das linhas.</typeparam>
 /// <typeparam name="TKey1">Tipo da 1ª coluna de agrupamento.</typeparam>
+/// <example>
+/// <code>
+/// foreach (var g in q.Rollup(f =&gt; f.Cargo))
+/// {
+///     var rotulo = g.Key1.IsMissing ? "Total" : g.Key1.GetValueOrDefault() ?? "(sem cargo)";   // GROUPING(Cargo) = 1 só na linha de total
+///     Console.WriteLine($"{rotulo}: {g.Rows.Count}");
+/// }
+/// </code>
+/// </example>
 [DebuggerDisplay("({Key1}) GroupingId = {GroupingId}, {Rows.Count} linha(s)")]
 public sealed class GroupingRow<T, TKey1>
 {

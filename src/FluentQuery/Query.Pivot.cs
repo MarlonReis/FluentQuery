@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Contracts;
 using System.Linq;
 using FluentQuery.Internal;
 
@@ -34,6 +35,7 @@ public sealed partial class Query<T>
     /// <param name="columns">Lista fixa de colunas (<c>IN (...)</c>), opcional.</param>
     /// <returns>Uma linha por chave, na ordem da primeira aparição.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
+    [Pure]
     public Query<PivotRow<TKey, TColumn, TResult>> Pivot<TKey, TColumn, TValue, TResult>(
         Func<T, TKey> rowKey, Func<T, TColumn?> column, Func<T, TValue> value, IAggregator<TValue, TResult> aggregator, IEnumerable<TColumn>? columns = null)
         where TColumn : notnull
@@ -50,13 +52,18 @@ public sealed partial class Query<T>
     /// <c>UNPIVOT (valor FOR coluna IN (...))</c>: transforma colunas em linhas, uma por coluna informada.
     /// Valores nulos saem do resultado, como no SQL; use <paramref name="includeNulls"/> para mantê-los.
     /// </summary>
-    /// <example><c>q.Unpivot(false, ("Jan", r =&gt; r.Jan), ("Fev", r =&gt; r.Fev))</c></example>
     /// <typeparam name="TValue">Tipo dos valores.</typeparam>
     /// <param name="includeNulls"><c>INCLUDE NULLS</c>.</param>
     /// <param name="columns">Nome e valor de cada coluna, na ordem desejada.</param>
     /// <returns>Consulta de triplas (linha, coluna, valor).</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="columns"/> é nulo.</exception>
     /// <exception cref="ArgumentException">Quando nenhuma coluna é informada.</exception>
+    /// <example>
+    /// <code>
+    /// var comNulos = mensal.Unpivot(true, ("Jan", m =&gt; m.Jan), ("Fev", m =&gt; m.Fev)).ToList();   // UNPIVOT INCLUDE NULLS (Valor FOR Mes IN (Jan, Fev))
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, string Column, TValue Value)> Unpivot<TValue>(bool includeNulls, params (string Name, Func<T, TValue> Value)[] columns)
     {
         ArgumentNullException.ThrowIfNull(columns);
@@ -77,6 +84,14 @@ public sealed partial class Query<T>
     /// <returns>Consulta de triplas (linha, coluna, valor).</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="columns"/> é nulo.</exception>
     /// <exception cref="ArgumentException">Quando nenhuma coluna é informada.</exception>
+    /// <example>
+    /// <code>
+    /// var contas = mensal.Unpivot(("Jan", m =&gt; m.Jan), ("Fev", m =&gt; m.Fev), ("Mar", m =&gt; m.Mar))
+    ///     .Select(x =&gt; (x.Item.Conta, Mes: x.Column, x.Value))
+    ///     .ToList();   // UNPIVOT (Valor FOR Mes IN (Jan, Fev, Mar)): nulos ficam de fora
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, string Column, TValue Value)> Unpivot<TValue>(params (string Name, Func<T, TValue> Value)[] columns)
         => Unpivot(includeNulls: false, columns);
 

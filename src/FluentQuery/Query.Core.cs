@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Linq.Expressions;
 using FluentQuery.Internal;
@@ -30,6 +31,18 @@ namespace FluentQuery;
 /// </para>
 /// </remarks>
 /// <typeparam name="T">Tipo das linhas.</typeparam>
+/// <example>
+/// <code>
+/// var resultado = funcionarios.AsQuery()
+///     .Where(f =&gt; f.Departamento!.Nome).EqualTo("TI")
+///     .And(f =&gt; f.Salario).Between(4000m, 12000m)
+///     .OrderByDescending(f =&gt; f.Salario)
+///     .Take(10)
+///     .ToList();
+/// // SELECT * FROM Funcionario WHERE Departamento.Nome = 'TI' AND Salario BETWEEN 4000 AND 12000
+/// //   ORDER BY Salario DESC NULLS FIRST FETCH FIRST 10 ROWS ONLY
+/// </code>
+/// </example>
 [DebuggerDisplay("{ToString(),nq}")]
 public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
 {
@@ -52,6 +65,13 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="column">Caminho da coluna (<c>e =&gt; e.A.B</c>); objetos intermediários nulos tornam o valor <c>NULL</c>.</param>
     /// <returns>Uma condição a completar com um operador (<c>EqualTo</c>, <c>Between</c>, <c>Like</c>...).</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var maiores = q.Where(f =&gt; f.Idade).GreaterThanOrEqualTo(30).ToList();         // WHERE Idade &gt;= 30
+    /// var semDepto = q.Where(f =&gt; f.Departamento!.Nome).IsNull().ToList();           // caminho nulo vira NULL: sem NullReferenceException
+    /// </code>
+    /// </example>
+    [Pure]
     public Condition<T, TProp> Where<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, Column(column));
 
     /// <summary>WHERE coluna ...: com uma coluna definida por <see cref="IColumnAccessor{T, TProp}"/>.</summary>
@@ -59,6 +79,19 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="column">Coluna.</param>
     /// <returns>Uma condição a completar com um operador.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var antigos = q.Where(new AnoDeAdmissao()).LessThan(2019).ToList();   // WHERE EXTRACT(YEAR FROM Admissao) &lt; 2019
+    ///
+    /// public sealed class AnoDeAdmissao : IColumnAccessor&lt;Funcionario, int&gt;
+    /// {
+    ///     public string Name =&gt; "EXTRACT(YEAR FROM Admissao)";
+    ///
+    ///     public Maybe&lt;int&gt; Get(Funcionario row) =&gt; Maybe&lt;int&gt;.Some(row.Admissao.Year);
+    /// }
+    /// </code>
+    /// </example>
+    [Pure]
     public Condition<T, TProp> Where<TProp>(IColumnAccessor<T, TProp> column)
     {
         ArgumentNullException.ThrowIfNull(column);
@@ -70,6 +103,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="column">Caminho da coluna.</param>
     /// <returns>Uma condição a completar com um operador.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.Idade).GreaterThan(20).And(f =&gt; f.Cargo).EqualTo("Analista").ToList();   // WHERE Idade &gt; 20 AND Cargo = 'Analista'
+    /// </code>
+    /// </example>
+    [Pure]
     public Condition<T, TProp> And<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.And, Column(column));
 
     /// <summary>OR coluna ...: inicia uma condição combinada com OR.</summary>
@@ -77,36 +116,77 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="column">Caminho da coluna.</param>
     /// <returns>Uma condição a completar com um operador.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// // AND tem precedência sobre OR, como no SQL: A OR (B AND C)
+    /// var r = q.Where(f =&gt; f.Idade).LessThan(20).Or(f =&gt; f.Cargo).EqualTo("Analista").And(f =&gt; f.Idade).GreaterThan(30).ToList();
+    /// </code>
+    /// </example>
+    [Pure]
     public Condition<T, TProp> Or<TProp>(Expression<Func<T, TProp>> column) => NewCondition(LogicalOperator.Or, Column(column));
 
     /// <summary>AND ( ... ): grupo de condições entre parênteses.</summary>
     /// <param name="build">Monta o grupo a partir de uma consulta vazia (use só condições dentro dele).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.Ativo).IsTrue()
+    ///     .AndGroup(g =&gt; g.Where(f =&gt; f.Idade).LessThan(20).Or(f =&gt; f.Salario).GreaterThan(9000m))
+    ///     .ToList();   // WHERE Ativo IS TRUE AND (Idade &lt; 20 OR Salario &gt; 9000)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> AndGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.And, build, negate: false);
 
     /// <summary>OR ( ... ): grupo de condições entre parênteses.</summary>
     /// <param name="build">Monta o grupo a partir de uma consulta vazia.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.Cargo).EqualTo("Gerente")
+    ///     .OrGroup(g =&gt; g.Where(f =&gt; f.Cargo).EqualTo("Analista").And(f =&gt; f.Idade).LessThan(30))
+    ///     .ToList();   // WHERE Cargo = 'Gerente' OR (Cargo = 'Analista' AND Idade &lt; 30)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> OrGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.Or, build, negate: false);
 
     /// <summary>AND NOT ( ... ).</summary>
     /// <param name="build">Monta o grupo a partir de uma consulta vazia.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.AndNotGroup(g =&gt; g.Where(f =&gt; f.Salario).GreaterThan(6000m)).ToList();   // WHERE NOT (Salario &gt; 6000): Carla (NULL) fica de fora
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> AndNotGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.And, build, negate: true);
 
     /// <summary>OR NOT ( ... ).</summary>
     /// <param name="build">Monta o grupo a partir de uma consulta vazia.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.Idade).GreaterThan(35).OrNotGroup(g =&gt; g.Where(f =&gt; f.Ativo).IsTrue()).ToList();   // WHERE Idade &gt; 35 OR NOT (Ativo IS TRUE)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> OrNotGroup(Func<Query<T>, Query<T>> build) => CombineGroup(LogicalOperator.Or, build, negate: true);
 
     /// <summary>Filtro livre em C# (AND predicado). Use quando a condição não é uma comparação de coluna.</summary>
     /// <param name="predicate">Predicado; pode usar <c>?.</c> normalmente.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="predicate"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var comTelefone = q.Filter(f =&gt; f.Telefones?.Count &gt; 0).ToList();   // predicado C# livre (sem lógica de três valores)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Filter(Func<T, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
@@ -122,6 +202,13 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="comparer">Comparador (COLLATE); padrão: ordinal para texto.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var porSalario = q.OrderBy(f =&gt; f.Salario).ToList();                                       // ORDER BY Salario ASC NULLS LAST
+    /// var porNome = q.OrderBy(f =&gt; f.Nome, NullOrdering.First, StringComparer.OrdinalIgnoreCase).ToList();   // ORDER BY Nome COLLATE ... NULLS FIRST
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> OrderBy<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
         => AddOrdering(column, descending: false, nulls, comparer, reset: true);
 
@@ -132,6 +219,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="comparer">Comparador (COLLATE).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var maiores = q.OrderByDescending(f =&gt; f.Salario, NullOrdering.Last).ToList();   // ORDER BY Salario DESC NULLS LAST
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> OrderByDescending<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
         => AddOrdering(column, descending: true, nulls, comparer, reset: true);
 
@@ -142,6 +235,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="comparer">Comparador (COLLATE).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.OrderBy(f =&gt; f.Idade).ThenBy(f =&gt; f.Nome).ToList();   // ORDER BY Idade, Nome
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> ThenBy<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
         => AddOrdering(column, descending: false, nulls, comparer, reset: false);
 
@@ -152,6 +251,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="comparer">Comparador (COLLATE).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="column"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.OrderBy(f =&gt; f.Cargo).ThenByDescending(f =&gt; f.Salario).ToList();   // ORDER BY Cargo, Salario DESC
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> ThenByDescending<TKey>(Expression<Func<T, TKey>> column, NullOrdering nulls = NullOrdering.Default, IComparer<TKey>? comparer = null)
         => AddOrdering(column, descending: true, nulls, comparer, reset: false);
 
@@ -161,6 +266,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="count">Quantidade (≥ 0).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="count"/> é negativo.</exception>
+    /// <example>
+    /// <code>
+    /// var pagina2 = q.OrderBy(f =&gt; f.Id).Skip(2).Take(2).ToList();   // ORDER BY Id OFFSET 2 ROWS FETCH NEXT 2 ROWS ONLY: 3 e 4
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Skip(int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
@@ -172,6 +283,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="count">Quantidade máxima (≥ 0).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="count"/> é negativo.</exception>
+    /// <example>
+    /// <code>
+    /// var top3 = q.OrderByDescending(f =&gt; f.Idade).Take(3).ToList();   // ORDER BY Idade DESC FETCH FIRST 3 ROWS ONLY
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Take(int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
@@ -186,6 +303,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="projection">Projeção.</param>
     /// <returns>Consulta sobre os valores projetados.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="projection"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var nomes = q.Select(f =&gt; new { f.Nome, Anual = f.Salario * 12 }).ToList();   // SELECT Nome, Salario * 12 AS Anual
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TResult> Select<TResult>(Func<T, TResult> projection)
     {
         ArgumentNullException.ThrowIfNull(projection);
@@ -197,6 +320,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="collection">Coleção de cada linha; nula é tratada como vazia.</param>
     /// <returns>Consulta sobre os itens.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="collection"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var telefones = q.SelectMany(f =&gt; f.Telefones).ToList();   // CROSS JOIN LATERAL UNNEST(Telefones): 1111, 2222, 3333
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TResult> SelectMany<TResult>(Func<T, IEnumerable<TResult>?> collection)
     {
         ArgumentNullException.ThrowIfNull(collection);
@@ -208,6 +337,12 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
     /// <param name="path">Caminho da coleção; caminho nulo é tratado como vazio.</param>
     /// <returns>Consulta sobre os itens.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="path"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var itens = pedidos.FromNested(p =&gt; p.Itens).Where(i =&gt; i.Valor).GreaterThan(10m).ToList();   // FROM pedidos, UNNEST(Itens) i WHERE i.Valor &gt; 10
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<TChild> FromNested<TChild>(Expression<Func<T, IEnumerable<TChild>?>> path)
     {
         var column = Column(path);
@@ -216,12 +351,24 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
 
     /// <summary>SELECT DISTINCT.</summary>
     /// <returns>Nova consulta sem linhas repetidas (mantém a primeira ocorrência).</returns>
+    /// <example>
+    /// <code>
+    /// var cargos = q.Select(f =&gt; f.Cargo).Distinct().ToList();   // SELECT DISTINCT Cargo: inclui um único NULL
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Distinct() => Derive(AsEnumerable().Distinct(Comparers<T>.Equality), "SELECT DISTINCT");
 
     /// <summary>SELECT DISTINCT com comparador de igualdade.</summary>
     /// <param name="comparer">Comparador.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="comparer"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var nomes = q.Select(f =&gt; f.Nome ?? "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();   // SELECT DISTINCT Nome COLLATE ... (sem diferenciar caixa)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Distinct(IEqualityComparer<T> comparer)
     {
         ArgumentNullException.ThrowIfNull(comparer);
@@ -232,9 +379,20 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
 
     /// <summary>Executa a consulta (de forma adiada) e devolve as linhas.</summary>
     /// <returns>Sequência adiada com o resultado.</returns>
+    /// <example>
+    /// <code>
+    /// IEnumerable&lt;Funcionario&gt; linhas = q.Where(f =&gt; f.Idade).LessThan(30).AsEnumerable();   // adiada: executa ao enumerar
+    /// foreach (var f in linhas)
+    /// {
+    ///     Console.WriteLine(f.Nome);
+    /// }
+    /// </code>
+    /// </example>
+    [Pure]
     public IEnumerable<T> AsEnumerable() => _state.Execute();
 
     /// <inheritdoc/>
+    [Pure]
     public IEnumerator<T> GetEnumerator() => AsEnumerable().GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

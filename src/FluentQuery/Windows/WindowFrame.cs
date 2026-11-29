@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Contracts;
 
 namespace FluentQuery;
 
@@ -9,7 +10,7 @@ namespace FluentQuery;
 /// <code>
 /// // Média móvel de 3 dias (a linha atual e as duas anteriores):
 /// var frame = WindowFrame.Rows(FrameBound.Preceding(2), FrameBound.CurrentRow);
-/// vendas.WithWindow(WindowFunctions.Aggregate(v =&gt; v.Valor, Aggregators.Average&lt;decimal&gt;(), frame), v =&gt; v.Dia);
+/// vendas.WithWindow(WindowFunctions.Aggregate((Venda v) =&gt; v.Valor, Aggregators.Average&lt;decimal&gt;(), frame), v =&gt; v.Dia);
 /// </code>
 /// </example>
 public sealed class WindowFrame
@@ -63,6 +64,13 @@ public sealed class WindowFrame
     /// <param name="end">Fim.</param>
     /// <returns>O frame.</returns>
     /// <exception cref="ArgumentException">Para limites inválidos (por exemplo, começar em UNBOUNDED FOLLOWING).</exception>
+    /// <example>
+    /// <code>
+    /// var acumulado = WindowFrame.Rows(FrameBound.UnboundedPreceding, FrameBound.CurrentRow);
+    /// var total = vendas.WithWindow(WindowFunctions.Aggregate((Venda v) =&gt; v.Valor, Aggregators.Sum&lt;decimal&gt;(), acumulado), v =&gt; v.Dia).ToList();
+    /// </code>
+    /// </example>
+    [Pure]
     public static WindowFrame Rows(FrameBound start, FrameBound end) => new(FrameUnit.Rows, start, end, FrameExclusion.NoOthers);
 
     /// <summary><c>RANGE BETWEEN início AND fim</c>. Deslocamentos exigem <c>ORDER BY</c> numérico ou de data (em dias).</summary>
@@ -70,6 +78,14 @@ public sealed class WindowFrame
     /// <param name="end">Fim.</param>
     /// <returns>O frame.</returns>
     /// <exception cref="ArgumentException">Para limites inválidos.</exception>
+    /// <example>
+    /// <code>
+    /// // Soma das vendas dos últimos 31 dias (RANGE sobre datas conta em dias):
+    /// var mes = WindowFrame.Range(FrameBound.Preceding(31), FrameBound.CurrentRow);
+    /// var movel = vendas.WithWindow(WindowFunctions.Aggregate((Venda v) =&gt; v.Valor, Aggregators.Sum&lt;decimal&gt;(), mes), v =&gt; v.Dia).ToList();
+    /// </code>
+    /// </example>
+    [Pure]
     public static WindowFrame Range(FrameBound start, FrameBound end) => new(FrameUnit.Range, start, end, FrameExclusion.NoOthers);
 
     /// <summary><c>GROUPS BETWEEN início AND fim</c>.</summary>
@@ -77,11 +93,25 @@ public sealed class WindowFrame
     /// <param name="end">Fim.</param>
     /// <returns>O frame.</returns>
     /// <exception cref="ArgumentException">Para limites inválidos.</exception>
+    /// <example>
+    /// <code>
+    /// // O grupo de empatados atual e o anterior (GROUPS BETWEEN 1 PRECEDING AND CURRENT ROW):
+    /// var grupos = WindowFrame.Groups(FrameBound.Preceding(1), FrameBound.CurrentRow);
+    /// var soma = q.WithWindow(WindowFunctions.Aggregate((Funcionario f) =&gt; f.Salario, Aggregators.Sum&lt;decimal&gt;(), grupos), f =&gt; f.Idade).ToList();
+    /// </code>
+    /// </example>
+    [Pure]
     public static WindowFrame Groups(FrameBound start, FrameBound end) => new(FrameUnit.Groups, start, end, FrameExclusion.NoOthers);
 
     /// <summary>Uma cópia com a cláusula <c>EXCLUDE</c> informada.</summary>
     /// <param name="exclusion">Exclusão.</param>
     /// <returns>O novo frame.</returns>
+    /// <example>
+    /// <code>
+    /// var outros = WindowFrame.EntirePartition.Excluding(FrameExclusion.Group);   // ... EXCLUDE GROUP: compara cada linha com as que não empatam com ela
+    /// </code>
+    /// </example>
+    [Pure]
     public WindowFrame Excluding(FrameExclusion exclusion) => new(Unit, Start, End, exclusion);
 
     /// <summary>Texto SQL do frame.</summary>

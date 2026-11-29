@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Contracts;
 using FluentQuery.Internal.Predicates;
 
 namespace FluentQuery;
@@ -21,6 +22,7 @@ public static partial class Query
     /// <returns>Função que avalia a condição em uma linha. Sem nenhuma condição, devolve sempre <see cref="SqlBool.True"/>.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
     /// <exception cref="ArgumentException">Quando <paramref name="build"/> usa ORDER BY, paginação ou projeção.</exception>
+    [Pure]
     public static Func<T, SqlBool> Condition<T>(Func<Query<T>, Query<T>> build, FluentQueryOptions? options = null)
     {
         var predicate = new Query<T>([], options ?? FluentQueryOptions.Default).BuildCondition(build, nameof(build));
@@ -34,6 +36,13 @@ public static partial class Query
     /// <returns>Predicado em que <c>FALSE</c> e <c>UNKNOWN</c> reprovam a linha.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="build"/> é nulo.</exception>
     /// <exception cref="ArgumentException">Quando <paramref name="build"/> usa ORDER BY, paginação ou projeção.</exception>
+    /// <example>
+    /// <code>
+    /// Func&lt;Funcionario, bool&gt; bemPago = Query.Predicate&lt;Funcionario&gt;(w =&gt; w.Where(f =&gt; f.Salario).GreaterThan(6000m));
+    /// var nomes = funcionarios.Where(bemPago).Select(f =&gt; f.Nome).ToList();   // LINQ comum com a semântica do WHERE: Carla (NULL) fica de fora
+    /// </code>
+    /// </example>
+    [Pure]
     public static Func<T, bool> Predicate<T>(Func<Query<T>, Query<T>> build, FluentQueryOptions? options = null)
         => PredicateCombiner.ToFunc(new Query<T>([], options ?? FluentQueryOptions.Default).BuildCondition(build, nameof(build)));
 }

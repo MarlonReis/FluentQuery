@@ -14,6 +14,14 @@ namespace FluentQuery;
 /// <typeparam name="TKey1">Tipo da 1ª coluna de agrupamento.</typeparam>
 /// <typeparam name="TKey2">Tipo da 2ª coluna de agrupamento.</typeparam>
 /// <typeparam name="TKey3">Tipo da 3ª coluna de agrupamento.</typeparam>
+/// <example>
+/// <code>
+/// var totais = vendas.Rollup(v =&gt; v.Loja, v =&gt; v.Ano, v =&gt; v.Mes)
+///     .Where(g =&gt; g.GroupingId).EqualTo(0b001)   // subtotais por Loja e Ano (Mes agregado)
+///     .Select(g =&gt; (g.Key1.Value, g.Key2.Value, Total: g.Rows.Sum(v =&gt; v.Valor)))
+///     .ToList();
+/// </code>
+/// </example>
 [DebuggerDisplay("({Key1}, {Key2}, {Key3}) GroupingId = {GroupingId}, {Rows.Count} linha(s)")]
 public sealed class GroupingRow<T, TKey1, TKey2, TKey3>
 {

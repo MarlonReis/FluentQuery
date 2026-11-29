@@ -1,0 +1,22 @@
+- name: "ADR 0001: estrutura da solução e frameworks-alvo"
+  href: 0001-estrutura-e-alvos.md
+- name: "ADR 0002: entrada XML em `XmlQuery.FromXml` (e não `Query.FromXml`)"
+  href: 0002-xmlquery.md
+- name: "ADR 0003: analisadores como erro e supressões justificadas"
+  href: 0003-analisadores.md
+- name: "ADR 0004: `Maybe<T>` no lado opcional de JOINs externos, em LAG/LEAD e em CASE sem ELSE"
+  href: 0004-maybe-em-juncoes-e-janelas.md
+- name: "ADR 0005: `Query<T>` como fachada sobre componentes internos"
+  href: 0005-fachada-e-componentes.md
+- name: "ADR 0006: lógica de três valores e precedência `AND` antes de `OR`"
+  href: 0006-logica-de-tres-valores-e-precedencia.md
+- name: "ADR 0007: posição padrão dos nulos na ordenação"
+  href: 0007-ordenacao-de-nulos.md
+- name: "ADR 0008: `SUM` de conjunto vazio é `NULL`"
+  href: 0008-sum-de-conjunto-vazio.md
+- name: "ADR 0009: como a cobertura SQL da Fase 3 foi traduzida para C# tipado"
+  href: 0009-cobertura-sql-em-csharp-tipado.md
+- name: "ADR 0010: DML funcional no núcleo e DML no lugar em pacote opcional"
+  href: 0010-dml-funcional-e-pacote-inplace.md
+- name: "ADR 0011: documentação verificada, `[Pure]`, analisadores no pacote e correção de `IS TRUE`"
+  href: 0011-documentacao-doc-tests-e-analisadores.md

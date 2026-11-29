@@ -7,4 +7,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="FluentQuery.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Os analisadores FQ0001-FQ0003 vão no próprio pacote: quem instala o FluentQuery já recebe os avisos. -->
+    <ProjectReference Include="..\FluentQuery.Analyzers\FluentQuery.Analyzers.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\FluentQuery.Analyzers\bin\$(Configuration)\netstandard2.0\FluentQuery.Analyzers.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
 </Project>

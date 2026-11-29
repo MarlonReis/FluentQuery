@@ -1,3 +1,4 @@
+using System.Diagnostics.Contracts;
 using System;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
@@ -17,6 +18,13 @@ namespace FluentQuery;
 /// </para>
 /// <para>Thread-safe e sem bloqueio na leitura (<see cref="ConcurrentDictionary{TKey, TValue}"/>).</para>
 /// </remarks>
+/// <example>
+/// <code>
+/// var cache = new CachingExpressionCompiler(NullSafeExpressionCompiler.Instance);
+/// var consulta = Query.From(funcionarios, new FluentQueryOptions { ExpressionCompiler = cache }).Where(f =&gt; f.Idade).GreaterThan(30);
+/// var compiladas = cache.Count;   // seletores compilados até agora
+/// </code>
+/// </example>
 public sealed class CachingExpressionCompiler : IExpressionCompiler
 {
     private readonly IExpressionCompiler _inner;
@@ -25,6 +33,11 @@ public sealed class CachingExpressionCompiler : IExpressionCompiler
     /// <summary>Cria o cache sobre outro compilador.</summary>
     /// <param name="inner">Compilador decorado.</param>
     /// <exception cref="ArgumentNullException">Quando <paramref name="inner"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var cache = new CachingExpressionCompiler(NullSafeExpressionCompiler.Instance);
+    /// </code>
+    /// </example>
     public CachingExpressionCompiler(IExpressionCompiler inner)
     {
         ArgumentNullException.ThrowIfNull(inner);
@@ -38,6 +51,13 @@ public sealed class CachingExpressionCompiler : IExpressionCompiler
     public int Count => _cache.Count;
 
     /// <inheritdoc/>
+    /// <example>
+    /// <code>
+    /// var nome1 = CachingExpressionCompiler.Shared.CompileColumn&lt;Funcionario, string?&gt;(f =&gt; f.Nome);
+    /// var nome2 = CachingExpressionCompiler.Shared.CompileColumn&lt;Funcionario, string?&gt;(f =&gt; f.Nome);   // mesma árvore: vem do cache
+    /// </code>
+    /// </example>
+    [Pure]
     public Func<T, Maybe<TProp>> CompileColumn<T, TProp>(Expression<Func<T, TProp>> column)
     {
         ArgumentNullException.ThrowIfNull(column);

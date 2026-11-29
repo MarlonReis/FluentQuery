@@ -156,4 +156,39 @@ public class WhereTests
         lista.RemoveAt(0);
         Assert.Equal([3, 4], Ids(q));
     }
+
+    [Fact]
+    public void IsTrue_IsFalse_OnNullableBoolean_NullMatchesNeither()
+    {
+        bool?[] valores = [true, false, null];
+        var q = valores.Select((v, i) => (Id: i, Ativo: v)).AsQuery();
+
+        Assert.Equal([0], q.Where(r => r.Ativo).IsTrue().Select(r => r.Id).ToArray());
+        Assert.Equal([1], q.Where(r => r.Ativo).IsFalse().Select(r => r.Id).ToArray());
+        Assert.Equal([1, 2], q.Where(r => r.Ativo).Not().IsTrue().Select(r => r.Id).Order().ToArray());   // IS NOT TRUE
+        Assert.Contains("IS TRUE", q.Where(r => r.Ativo).IsTrue().ToString(), StringComparison.Ordinal);
+        Assert.Throws<ArgumentNullException>(() => ((ICondition<(int, bool?), bool?>)null!).IsTrue());
+        Assert.Throws<ArgumentNullException>(() => ((ICondition<(int, bool?), bool?>)null!).IsFalse());
+    }
+
+    [Fact]
+    public void IsTrue_OnForeignConditionImplementation_FallsBackToSatisfies()
+    {
+        bool?[] valores = [true, false, null];
+        var q = valores.AsQuery();
+        var externa = new CondicaoExterna(q.Where(v => v));
+
+        Assert.Equal([true], externa.IsTrue().ToArray());
+        Assert.Equal([false], externa.IsFalse().ToArray());
+    }
+
+    /// <summary>Implementação de terceiros de <see cref="ICondition{T, TProp}"/>, sem o teste booleano interno.</summary>
+    private sealed class CondicaoExterna(ICondition<bool?, bool?> inner) : ICondition<bool?, bool?>
+    {
+        public FluentQueryOptions Options => inner.Options;
+
+        public Query<bool?> Satisfies(IValueOperator<bool?> op) => inner.Satisfies(op);
+
+        public Query<bool?> Satisfies(Func<bool?, bool> test) => inner.Satisfies(test);
+    }
 }

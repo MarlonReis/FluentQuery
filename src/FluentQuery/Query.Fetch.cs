@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.Contracts;
 using System.Linq;
 
 namespace FluentQuery;
@@ -12,11 +13,16 @@ public sealed partial class Query<T>
     /// <c>FETCH FIRST n ROWS WITH TIES</c>: as primeiras <paramref name="count"/> linhas e mais as que empatam com a
     /// última delas em todo o <c>ORDER BY</c>.
     /// </summary>
-    /// <example><c>q.OrderByDescending(f =&gt; f.Salario).TakeWithTies(3)</c>: o pódio, com todos os empatados no 3º lugar.</example>
     /// <param name="count">Quantidade mínima de linhas (≥ 0).</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="count"/> é negativo.</exception>
     /// <exception cref="InvalidOperationException">Quando a consulta não tem <c>ORDER BY</c> (o SQL também exige).</exception>
+    /// <example>
+    /// <code>
+    /// var podio = q.OrderByDescending(f =&gt; f.Salario, NullOrdering.Last).TakeWithTies(3).ToList();   // FETCH FIRST 3 ROWS WITH TIES: os dois de 5000 entram
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> TakeWithTies(int count)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
@@ -39,6 +45,12 @@ public sealed partial class Query<T>
     /// <param name="seed">Semente (<c>REPEATABLE</c>); <see langword="null"/> para uma amostra nova a cada execução.</param>
     /// <returns>Nova consulta.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Quando o percentual está fora de [0, 100].</exception>
+    /// <example>
+    /// <code>
+    /// var amostra = q.Sample(50, seed: 42).ToList();   // TABLESAMPLE BERNOULLI (50) REPEATABLE (42)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Sample(double percent, int? seed = null)
     {
         if (percent is < 0 or > 100 || double.IsNaN(percent))

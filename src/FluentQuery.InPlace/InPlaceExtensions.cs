@@ -33,6 +33,13 @@ public static class InPlaceExtensions
     /// <param name="rows">Linhas a inserir.</param>
     /// <returns>Quantidade de linhas inseridas.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.InPlace;
+    ///
+    /// int inseridos = estoque.InsertInPlace([new Item("E5", 1)]);   // INSERT INTO estoque VALUES ('E5', 1): a própria lista muda
+    /// </code>
+    /// </example>
     public static int InsertInPlace<T>(this IList<T> table, IEnumerable<T> rows)
     {
         ArgumentNullException.ThrowIfNull(table);
@@ -53,6 +60,13 @@ public static class InPlaceExtensions
     /// <param name="set">Nova linha a partir da atual.</param>
     /// <returns>Quantidade de linhas atualizadas.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.InPlace;
+    ///
+    /// int atualizados = estoque.UpdateInPlace(i =&gt; i with { Quantidade = i.Quantidade + 1 });   // UPDATE estoque SET Quantidade = Quantidade + 1
+    /// </code>
+    /// </example>
     public static int UpdateInPlace<T>(this IList<T> table, Func<T, T> set)
     {
         ArgumentNullException.ThrowIfNull(set);
@@ -68,6 +82,15 @@ public static class InPlaceExtensions
     /// <returns>Quantidade de linhas atualizadas.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
     /// <exception cref="ArgumentException">Quando <paramref name="where"/> usa algo além de condições.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.InPlace;
+    ///
+    /// int reajustados = funcionarios.UpdateInPlace(
+    ///     f =&gt; f with { Salario = f.Salario * 1.1m },
+    ///     w =&gt; w.Where(f =&gt; f.Departamento!.Nome).EqualTo("TI"));   // UPDATE ... SET Salario = Salario * 1.1 WHERE Departamento.Nome = 'TI'
+    /// </code>
+    /// </example>
     public static int UpdateInPlace<T>(this IList<T> table, Func<T, T> set, Func<Query<T>, Query<T>> where, FluentQueryOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(set);
@@ -79,6 +102,13 @@ public static class InPlaceExtensions
     /// <param name="table">Lista alterada.</param>
     /// <returns>Quantidade de linhas removidas.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="table"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.InPlace;
+    ///
+    /// int removidos = estoque.DeleteInPlace();   // DELETE FROM estoque
+    /// </code>
+    /// </example>
     public static int DeleteInPlace<T>(this IList<T> table) => DeleteWhere(table, static _ => true);
 
     /// <summary><c>DELETE ... WHERE condição</c>: remove só as linhas em que a condição é <c>TRUE</c>, preservando a ordem das demais.</summary>
@@ -89,6 +119,13 @@ public static class InPlaceExtensions
     /// <returns>Quantidade de linhas removidas.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
     /// <exception cref="ArgumentException">Quando <paramref name="where"/> usa algo além de condições.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.InPlace;
+    ///
+    /// int zerados = estoque.DeleteInPlace(w =&gt; w.Where(i =&gt; i.Quantidade).EqualTo(0));   // DELETE FROM estoque WHERE Quantidade = 0
+    /// </code>
+    /// </example>
     public static int DeleteInPlace<T>(this IList<T> table, Func<Query<T>, Query<T>> where, FluentQueryOptions? options = null)
         => DeleteWhere(table, Query.Predicate(where, options));
 
@@ -96,6 +133,13 @@ public static class InPlaceExtensions
     /// <typeparam name="T">Tipo das linhas.</typeparam>
     /// <param name="table">Lista alterada.</param>
     /// <exception cref="ArgumentNullException">Quando <paramref name="table"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.InPlace;
+    ///
+    /// estoque.TruncateInPlace();   // TRUNCATE TABLE estoque
+    /// </code>
+    /// </example>
     public static void TruncateInPlace<T>(this IList<T> table)
     {
         ArgumentNullException.ThrowIfNull(table);
@@ -115,6 +159,13 @@ public static class InPlaceExtensions
     /// <returns>Quantidades de linhas inseridas e atualizadas.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
     /// <exception cref="InvalidOperationException">Quando duas linhas de entrada têm a mesma chave; a lista não é alterada.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.InPlace;
+    ///
+    /// var (inseridos, atualizados) = estoque.UpsertInPlace(entrada, i =&gt; i.Sku);   // INSERT ... ON CONFLICT (Sku) DO UPDATE: (1, 2)
+    /// </code>
+    /// </example>
     public static UpsertCounts UpsertInPlace<T, TKey>(this IList<T> table, IEnumerable<T> rows, Func<T, TKey> key, Func<T, T, T>? onConflict = null)
     {
         ArgumentNullException.ThrowIfNull(table);
@@ -140,6 +191,8 @@ public static class InPlaceExtensions
     /// </summary>
     /// <example>
     /// <code>
+    /// using FluentQuery.InPlace;
+    ///
     /// estoque.MergeInPlace(entrada, e =&gt; e.Sku, n =&gt; n.Sku, m =&gt; m
     ///     .WhenMatchedUpdate((e, n) =&gt; e with { Quantidade = n.Quantidade })
     ///     .WhenNotMatchedInsert(n =&gt; new Item(n.Sku, n.Quantidade)));

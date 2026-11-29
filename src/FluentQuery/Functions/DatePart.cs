@@ -1,6 +1,13 @@
 namespace FluentQuery.Functions;
 
 /// <summary>Parte de uma data, para <c>EXTRACT</c>, <c>DATE_TRUNC</c>, <c>DATEADD</c> e <c>DATEDIFF</c>.</summary>
+/// <example>
+/// <code>
+/// using static FluentQuery.Functions.SqlFunctions;
+///
+/// var noSegundoSemestre = q.Where(f =&gt; Extract(DatePart.Month, f.Admissao)).GreaterThan(6);   // WHERE EXTRACT(MONTH FROM Admissao) &gt; 6
+/// </code>
+/// </example>
 public enum DatePart
 {
     /// <summary>Ano.</summary>

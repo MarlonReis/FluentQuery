@@ -1,6 +1,11 @@
 namespace FluentQuery;
 
 /// <summary>Operador de comparação usado com <c>ANY</c>/<c>ALL</c> (<c>coluna &gt; ALL (...)</c>).</summary>
+/// <example>
+/// <code>
+/// var acimaDeTodos = q.Where(f =&gt; f.Salario).All(SqlComparison.GreaterThan, [4000m, 6000m]);   // WHERE Salario &gt; ALL (4000, 6000)
+/// </code>
+/// </example>
 public enum SqlComparison
 {
     /// <summary><c>=</c>.</summary>

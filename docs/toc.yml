@@ -1,0 +1,30 @@
+- name: Início
+  href: index.md
+- name: Guia
+  href: guia.md
+- name: Cookbook
+  href: cookbook.md
+- name: Semântica de NULL
+  href: semantica-null.md
+- name: Cobertura SQL
+  href: cobertura-sql.md
+- name: Estudo
+  items:
+    - name: Índice
+      href: estudo/README.md
+    - name: Arquitetura
+      href: estudo/01-arquitetura.md
+    - name: Lógica de três valores
+      href: estudo/02-logica-de-tres-valores.md
+    - name: Caminhos null-safe
+      href: estudo/03-caminhos-null-safe.md
+    - name: Frames de janela
+      href: estudo/04-frames-de-janela.md
+    - name: DML funcional
+      href: estudo/05-dml.md
+- name: SOLID
+  href: SOLID.md
+- name: Decisões (ADR)
+  href: adr/toc.yml
+- name: API
+  href: api/

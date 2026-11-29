@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Contracts;
 using System.Threading;
 using FluentQuery.Internal.Windows;
 
@@ -9,6 +10,17 @@ namespace FluentQuery;
 /// Uma partição de uma função de janela (<c>OVER (PARTITION BY ... ORDER BY ...)</c>), já ordenada.
 /// </summary>
 /// <typeparam name="T">Tipo das linhas.</typeparam>
+/// <example>
+/// <code>
+/// var empatados = q.WithWindow(new QuantosEmpatam(), f =&gt; f.Salario).ToList();   // quantas linhas têm o mesmo Salario
+///
+/// public sealed class QuantosEmpatam : IWindowFunction&lt;Funcionario, int&gt;
+/// {
+///     public IReadOnlyList&lt;int&gt; Compute(WindowPartition&lt;Funcionario&gt; partition)
+///         =&gt; [.. Enumerable.Range(0, partition.Count).Select(i =&gt; Enumerable.Range(0, partition.Count).Count(j =&gt; partition.IsPeer(i, j)))];
+/// }
+/// </code>
+/// </example>
 public sealed class WindowPartition<T>
 {
     private readonly Func<int, int, bool> _isPeer;
@@ -33,6 +45,18 @@ public sealed class WindowPartition<T>
     /// <param name="a">Posição na partição.</param>
     /// <param name="b">Posição na partição.</param>
     /// <returns><see langword="true"/> quando empatam.</returns>
+    /// <example>
+    /// <code>
+    /// var primeiroDoEmpate = q.WithWindow(new InicioDoEmpate(), f =&gt; f.Idade).ToList();
+    ///
+    /// public sealed class InicioDoEmpate : IWindowFunction&lt;Funcionario, bool&gt;
+    /// {
+    ///     public IReadOnlyList&lt;bool&gt; Compute(WindowPartition&lt;Funcionario&gt; partition)
+    ///         =&gt; [.. Enumerable.Range(0, partition.Count).Select(i =&gt; i == 0 || !partition.IsPeer(i - 1, i))];
+    /// }
+    /// </code>
+    /// </example>
+    [Pure]
     public bool IsPeer(int a, int b) => _isPeer(a, b);
 
     /// <summary>
@@ -45,6 +69,20 @@ public sealed class WindowPartition<T>
     /// <exception cref="ArgumentNullException">Quando <paramref name="frame"/> é nulo.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="position"/> está fora da partição.</exception>
     /// <exception cref="InvalidOperationException">Para RANGE com deslocamento sobre um ORDER BY não numérico.</exception>
+    /// <example>
+    /// <code>
+    /// var vizinhos = vendas.WithWindow(new VizinhosNoFrame(), v =&gt; v.Dia).ToList();
+    ///
+    /// public sealed class VizinhosNoFrame : IWindowFunction&lt;Venda, int&gt;
+    /// {
+    ///     private static readonly WindowFrame Frame = WindowFrame.Rows(FrameBound.Preceding(1), FrameBound.Following(1));
+    ///
+    ///     public IReadOnlyList&lt;int&gt; Compute(WindowPartition&lt;Venda&gt; partition)
+    ///         =&gt; [.. Enumerable.Range(0, partition.Count).Select(i =&gt; partition.FrameIndexes(i, Frame).Count)];
+    /// }
+    /// </code>
+    /// </example>
+    [Pure]
     public IReadOnlyList<int> FrameIndexes(int position, WindowFrame frame)
     {
         ArgumentNullException.ThrowIfNull(frame);

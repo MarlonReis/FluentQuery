@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Contracts;
 using System.Linq;
 using System.Linq.Expressions;
 using FluentQuery.Internal;
@@ -20,8 +21,15 @@ namespace FluentQuery;
 /// </remarks>
 /// <typeparam name="T">Tipo das linhas.</typeparam>
 /// <typeparam name="TProp">Tipo da coluna.</typeparam>
+/// <example>
+/// <code>
+/// Condition&lt;Funcionario, decimal?&gt; salario = q.Where(f =&gt; f.Salario);   // condição em construção: falta o operador
+/// var faixa = salario.Between(5000m, 8000m).ToList();                    // WHERE Salario BETWEEN 5000 AND 8000 (Carla, NULL, fica de fora)
+/// var foraDaFaixa = q.Where(f =&gt; f.Salario).Not().Between(5000m, 8000m).ToList();   // NOT BETWEEN: Carla também fica de fora
+/// </code>
+/// </example>
 [DebuggerDisplay("WHERE {_column.Name,nq} ... (negada: {_negated})")]
-public sealed class Condition<T, TProp> : ICondition<T, TProp>
+public sealed class Condition<T, TProp> : ICondition<T, TProp>, IBooleanTest<T>
 {
     private readonly Query<T> _query;
     private readonly LogicalOperator _op;
@@ -41,37 +49,80 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
 
     /// <summary>NOT: nega o operador seguinte (<c>.Not().EqualTo(x)</c> = <c>coluna &lt;&gt; x</c>). Nulos continuam <c>UNKNOWN</c>.</summary>
     /// <returns>A condição negada.</returns>
+    /// <example>
+    /// <code>
+    /// var naoTi = q.Where(f =&gt; f.Departamento!.Nome).Not().EqualTo("TI").ToList();   // WHERE Departamento.Nome &lt;&gt; 'TI': só RH (sem departamento é UNKNOWN)
+    /// </code>
+    /// </example>
+    [Pure]
     public Condition<T, TProp> Not() => new(_query, _op, _column, !_negated);
 
     /// <summary><c>coluna = valor</c>. <c>= NULL</c> é sempre <c>UNKNOWN</c> no SQL: use <see cref="IsNull"/>.</summary>
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var ti = q.Where(f =&gt; f.Departamento!.Nome).EqualTo("TI").ToList();   // WHERE Departamento.Nome = 'TI'
+    /// var nunca = q.Where(f =&gt; f.Salario).EqualTo(null).Count();            // = NULL é sempre UNKNOWN: 0 linhas (use IsNull)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> EqualTo(TProp value)
         => value is null ? Unknown("= NULL") : Satisfies(new EqualOperator<TProp>(value, Comparers<TProp>.Equality));
 
     /// <summary><c>coluna &lt;&gt; valor</c>.</summary>
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var outros = q.Where(f =&gt; f.Cargo).NotEqualTo("Analista").ToList();   // WHERE Cargo &lt;&gt; 'Analista': Cargo NULL fica de fora
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> NotEqualTo(TProp value) => Not().EqualTo(value);
 
     /// <summary><c>coluna &gt; valor</c>.</summary>
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var acima = q.Where(f =&gt; f.Salario).GreaterThan(6000m).ToList();   // WHERE Salario &gt; 6000: Ana e o funcionário 4
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> GreaterThan(TProp value) => Compare(ComparisonKind.GreaterThan, value);
 
     /// <summary><c>coluna &gt;= valor</c>.</summary>
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var adultos = q.Where(f =&gt; f.Idade).GreaterThanOrEqualTo(25).ToList();   // WHERE Idade &gt;= 25
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> GreaterThanOrEqualTo(TProp value) => Compare(ComparisonKind.GreaterThanOrEqual, value);
 
     /// <summary><c>coluna &lt; valor</c>.</summary>
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var antigos = q.Where(f =&gt; f.Admissao).LessThan(new DateTime(2019, 1, 1)).ToList();   // WHERE Admissao &lt; '2019-01-01'
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> LessThan(TProp value) => Compare(ComparisonKind.LessThan, value);
 
     /// <summary><c>coluna &lt;= valor</c>.</summary>
     /// <param name="value">Valor comparado.</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var ate5000 = q.Where(f =&gt; f.Salario).LessThanOrEqualTo(5000m).ToList();   // WHERE Salario &lt;= 5000: Bruno e Diego
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> LessThanOrEqualTo(TProp value) => Compare(ComparisonKind.LessThanOrEqual, value);
 
     /// <summary>
@@ -81,6 +132,12 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <param name="low">Limite inferior.</param>
     /// <param name="high">Limite superior.</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var trintoes = q.Where(f =&gt; f.Idade).Between(30, 39).ToList();   // WHERE Idade BETWEEN 30 AND 39 (inclusivo; com low &gt; high não há linhas)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Between(TProp low, TProp high)
         => low is null || high is null
             ? ThreeValued(v => BoundTest(v, low, 1) & BoundTest(v, high, -1), $"BETWEEN {SqlLiteral.Format(low)} AND {SqlLiteral.Format(high)}")
@@ -90,6 +147,12 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <param name="values">Valores aceitos.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="values"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.Cargo).In("Gerente", "Analista").ToList();   // WHERE Cargo IN ('Gerente', 'Analista')
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> In(params TProp[] values) => In((IEnumerable<TProp>)values);
 
     /// <summary><c>coluna IN (...)</c> sobre uma sequência.</summary>
@@ -101,6 +164,13 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <param name="values">Valores aceitos.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="values"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var idsDeGestores = funcionarios.Select(f =&gt; f.GerenteId).Distinct();
+    /// var gestores = q.Where(f =&gt; (int?)f.Id).In(idsDeGestores).ToList();   // WHERE Id IN (SELECT GerenteId ...): o NULL da lista não casa
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> In(IEnumerable<TProp> values)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -118,16 +188,34 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
 
     /// <summary><c>coluna IS NULL</c> (verdadeiro também quando o caminho passa por um objeto nulo). Com <see cref="Not"/>: <c>IS NOT NULL</c>.</summary>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var semSalario = q.Where(f =&gt; f.Salario).IsNull().ToList();   // WHERE Salario IS NULL: Carla
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> IsNull() => _query.Combine(_op, new NullPredicate<T, TProp>(_column, _negated));
 
     /// <summary><c>coluna IS NOT NULL</c>.</summary>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var comDepto = q.Where(f =&gt; f.Departamento!.Nome).IsNotNull().ToList();   // WHERE Departamento.Nome IS NOT NULL
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> IsNotNull() => Not().IsNull();
 
     /// <summary><c>coluna = outra_coluna</c>.</summary>
     /// <param name="other">Outra coluna da mesma linha.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.GerenteId).EqualToColumn(f =&gt; f.DepartamentoId).ToList();   // WHERE GerenteId = DepartamentoId
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> EqualToColumn(Expression<Func<T, TProp>> other)
         => CompareColumns(other, static (a, b) => Comparers<TProp>.Equality.Equals(a, b), "=");
 
@@ -135,12 +223,24 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <param name="other">Outra coluna da mesma linha.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.GerenteId).NotEqualToColumn(f =&gt; f.DepartamentoId).ToList();   // WHERE GerenteId &lt;&gt; DepartamentoId (NULL em qualquer lado: fora)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> NotEqualToColumn(Expression<Func<T, TProp>> other) => Not().EqualToColumn(other);
 
     /// <summary><c>coluna &gt; outra_coluna</c>.</summary>
     /// <param name="other">Outra coluna da mesma linha.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = vendas.Where(v =&gt; v.Mes).GreaterThanColumn(v =&gt; v.FuncionarioId ?? 0).ToList();   // WHERE Mes &gt; COALESCE(FuncionarioId, 0)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> GreaterThanColumn(Expression<Func<T, TProp>> other)
         => CompareColumns(other, static (a, b) => Comparers<TProp>.Default.Compare(a, b) > 0, ">");
 
@@ -148,6 +248,12 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <param name="other">Outra coluna da mesma linha.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.GerenteId).LessThanColumn(f =&gt; (int?)f.Id).ToList();   // WHERE GerenteId &lt; Id
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> LessThanColumn(Expression<Func<T, TProp>> other)
         => CompareColumns(other, static (a, b) => Comparers<TProp>.Default.Compare(a, b) < 0, "<");
 
@@ -157,23 +263,47 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// </summary>
     /// <param name="value">Valor comparado (pode ser <see langword="null"/>).</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var semSer5000 = q.Where(f =&gt; f.Salario).IsDistinctFrom(5000m).ToList();   // WHERE Salario IS DISTINCT FROM 5000: inclui Carla (NULL)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> IsDistinctFrom(TProp value) => Distinct(Maybe<TProp>.Some(value), SqlLiteral.Format(value), distinct: true);
 
     /// <summary><c>coluna IS NOT DISTINCT FROM valor</c>: igualdade em que <c>NULL</c> é igual a <c>NULL</c>. Nunca é <c>UNKNOWN</c>.</summary>
     /// <param name="value">Valor comparado (pode ser <see langword="null"/>).</param>
     /// <returns>A consulta com a condição.</returns>
+    /// <example>
+    /// <code>
+    /// var semSalario = q.Where(f =&gt; f.Salario).IsNotDistinctFrom(null).ToList();   // WHERE Salario IS NOT DISTINCT FROM NULL: Carla
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> IsNotDistinctFrom(TProp value) => Distinct(Maybe<TProp>.Some(value), SqlLiteral.Format(value), distinct: false);
 
     /// <summary><c>coluna IS DISTINCT FROM outra_coluna</c>.</summary>
     /// <param name="other">Outra coluna da mesma linha.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.GerenteId).IsDistinctFromColumn(f =&gt; f.DepartamentoId).ToList();   // NULL e NULL não são distintos; NULL e 1 são
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> IsDistinctFromColumn(Expression<Func<T, TProp>> other) => DistinctColumn(other, distinct: true);
 
     /// <summary><c>coluna IS NOT DISTINCT FROM outra_coluna</c>.</summary>
     /// <param name="other">Outra coluna da mesma linha.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="other"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.GerenteId).IsNotDistinctFromColumn(f =&gt; f.DepartamentoId).ToList();   // GerenteId IS NOT DISTINCT FROM DepartamentoId
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> IsNotDistinctFromColumn(Expression<Func<T, TProp>> other) => DistinctColumn(other, distinct: false);
 
     /// <summary>
@@ -185,6 +315,12 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <param name="values">Valores ou subconsulta.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="values"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.Where(f =&gt; f.Idade).Any(SqlComparison.GreaterThan, [35, 50]).ToList();   // WHERE Idade &gt; ANY (35, 50): Ana
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Any(SqlComparison comparison, IEnumerable<TProp> values) => Quantified(comparison, values, all: false);
 
     /// <summary>
@@ -196,9 +332,36 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     /// <param name="values">Valores ou subconsulta.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="values"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var salarios = funcionarios.Where(f =&gt; f.Departamento == Rh).Select(f =&gt; f.Salario);
+    /// var r = q.Where(f =&gt; f.Salario).All(SqlComparison.GreaterThan, salarios).ToList();   // WHERE Salario &gt; ALL (SELECT Salario ... RH): Ana
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> All(SqlComparison comparison, IEnumerable<TProp> values) => Quantified(comparison, values, all: true);
 
+    Query<T> IBooleanTest<T>.IsBoolean(bool expected)
+    {
+        var target = (TProp)(object)expected;
+        var sql = expected ? "TRUE" : "FALSE";
+        return _query.Combine(_op, new BooleanTestPredicate<T, TProp>(_column, v => EqualityComparer<TProp>.Default.Equals(v, target), sql, _negated));
+    }
+
     /// <inheritdoc/>
+    /// <example>
+    /// <code>
+    /// var multiplos = q.Where(f =&gt; f.Idade).Satisfies(new MultiploDe(5)).ToList();   // WHERE Idade % 5 = 0: Ana e Bruno
+    ///
+    /// public sealed class MultiploDe(int n) : IValueOperator&lt;int&gt;
+    /// {
+    ///     public bool Test(int value) =&gt; value % n == 0;
+    ///
+    ///     public string Describe() =&gt; "% " + n + " = 0";
+    /// }
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Satisfies(IValueOperator<TProp> op)
     {
         ArgumentNullException.ThrowIfNull(op);
@@ -206,6 +369,12 @@ public sealed class Condition<T, TProp> : ICondition<T, TProp>
     }
 
     /// <inheritdoc/>
+    /// <example>
+    /// <code>
+    /// var impares = q.Where(f =&gt; f.Idade).Satisfies(i =&gt; i % 2 == 1).ToList();   // operador ad hoc: o teste nunca recebe NULL
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<T> Satisfies(Func<TProp, bool> test)
     {
         ArgumentNullException.ThrowIfNull(test);

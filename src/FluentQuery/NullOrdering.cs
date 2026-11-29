@@ -6,6 +6,13 @@ namespace FluentQuery;
 /// a convenção de PostgreSQL e Oracle: o nulo se comporta como maior que qualquer valor. Para reproduzir
 /// SQL Server, SQLite ou MySQL, use <see cref="SqlServer"/>. Veja o ADR 0006.
 /// </remarks>
+/// <example>
+/// <code>
+/// var padrao = q.OrderBy(f =&gt; f.Salario).ToList();                                   // ORDER BY Salario (NULLS LAST, como no PostgreSQL)
+/// var primeiro = q.OrderBy(f =&gt; f.Salario, NullOrdering.First).ToList();              // ORDER BY Salario NULLS FIRST
+/// var sqlServer = q.OrderBy(f =&gt; f.Salario, NullOrdering.SqlServer).ToList();         // nulos como o menor valor (SQL Server, SQLite, MySQL)
+/// </code>
+/// </example>
 public enum NullOrdering
 {
     /// <summary>

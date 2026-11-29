@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.Contracts;
 using System.Linq.Expressions;
 using System.Numerics;
 using FluentQuery.Internal.Windows;
@@ -19,6 +20,13 @@ public sealed partial class Query<T>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="function"/> ou <paramref name="orderBy"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.WithWindow(WindowFunctions.RowNumber&lt;Funcionario&gt;(), f =&gt; f.Salario, partitionBy: f =&gt; f.Departamento?.Nome, descending: true).ToList();
+    /// // ROW_NUMBER() OVER (PARTITION BY Departamento.Nome ORDER BY Salario DESC)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, TResult Value)> WithWindow<TOrder, TResult>(
         IWindowFunction<T, TResult> function,
         Expression<Func<T, TOrder>> orderBy,
@@ -38,6 +46,13 @@ public sealed partial class Query<T>
     /// <param name="window">Janela nomeada.</param>
     /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var janela = new WindowSpec&lt;Funcionario, int&gt;(f =&gt; f.Idade);   // WINDOW w AS (ORDER BY Idade)
+    /// var r = q.WithWindow(WindowFunctions.Rank&lt;Funcionario&gt;(), janela).ToList();   // RANK() OVER w
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, TResult Value)> WithWindow<TOrder, TResult>(IWindowFunction<T, TResult> function, WindowSpec<T, TOrder> window)
     {
         ArgumentNullException.ThrowIfNull(window);
@@ -68,6 +83,7 @@ public sealed partial class Query<T>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
+    [Pure]
     public Query<(T Item, TResult Value)> WithAggregate<TValue, TResult, TOrder>(
         Func<T, TValue> value, IAggregator<TValue, TResult> aggregator, Expression<Func<T, TOrder>> orderBy, WindowFrame? frame = null,
         Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
@@ -86,6 +102,12 @@ public sealed partial class Query<T>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// var r = q.WithAggregate(f =&gt; f.Salario, Aggregators.Sum&lt;decimal&gt;(), f =&gt; f.Id).ToList();   // SUM(Salario) OVER (ORDER BY Id): coluna decimal?
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, TResult Value)> WithAggregate<TValue, TResult, TOrder>(
         Func<T, TValue?> value, IAggregator<TValue, TResult> aggregator, Expression<Func<T, TOrder>> orderBy, WindowFrame? frame = null,
         Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
@@ -99,6 +121,12 @@ public sealed partial class Query<T>
     /// <param name="descending">Ordem decrescente.</param>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <returns>Consulta de pares (linha, número).</returns>
+    /// <example>
+    /// <code>
+    /// var numeradas = q.WithRowNumber(f =&gt; f.Admissao).Select(x =&gt; (x.Item.Nome, x.RowNumber)).ToList();   // ROW_NUMBER() OVER (ORDER BY Admissao)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, int RowNumber)> WithRowNumber<TOrder>(
         Expression<Func<T, TOrder>> orderBy, Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
         => Rename<int>(WithWindow(WindowFunctions.RowNumber<T>(), orderBy, partitionBy, descending, nulls));
@@ -110,6 +138,12 @@ public sealed partial class Query<T>
     /// <param name="descending">Ordem decrescente.</param>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <returns>Consulta de pares (linha, posição).</returns>
+    /// <example>
+    /// <code>
+    /// var ranking = q.WithRank(f =&gt; f.Salario, descending: true).Select(x =&gt; (x.Item.Nome, x.Rank)).ToList();   // RANK() OVER (ORDER BY Salario DESC)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, int Rank)> WithRank<TOrder>(
         Expression<Func<T, TOrder>> orderBy, Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
         => Rename<int>(WithWindow(WindowFunctions.Rank<T>(), orderBy, partitionBy, descending, nulls));
@@ -121,6 +155,12 @@ public sealed partial class Query<T>
     /// <param name="descending">Ordem decrescente.</param>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <returns>Consulta de pares (linha, posição).</returns>
+    /// <example>
+    /// <code>
+    /// var faixas = q.WithDenseRank(f =&gt; f.Idade).Select(x =&gt; (x.Item.Nome, x.DenseRank)).ToList();   // DENSE_RANK() OVER (ORDER BY Idade)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, int DenseRank)> WithDenseRank<TOrder>(
         Expression<Func<T, TOrder>> orderBy, Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
         => Rename<int>(WithWindow(WindowFunctions.DenseRank<T>(), orderBy, partitionBy, descending, nulls));
@@ -136,6 +176,14 @@ public sealed partial class Query<T>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <param name="defaultValue">Valor quando a linha anterior não existe (padrão: ausente).</param>
     /// <returns>Consulta de pares (linha, valor).</returns>
+    /// <example>
+    /// <code>
+    /// var variacao = vendas.WithLag(v =&gt; v.Dia, v =&gt; v.Valor, partitionBy: v =&gt; v.Loja)
+    ///     .Select(x =&gt; (x.Item.Loja, x.Item.Valor, Anterior: x.Value.ToNullable()))
+    ///     .ToList();   // LAG(Valor) OVER (PARTITION BY Loja ORDER BY Dia)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, Maybe<TValue> Value)> WithLag<TOrder, TValue>(
         Expression<Func<T, TOrder>> orderBy, Func<T, TValue> value, int offset = 1, Func<T, object?>? partitionBy = null,
         bool descending = false, NullOrdering nulls = NullOrdering.Default, Maybe<TValue> defaultValue = default)
@@ -152,6 +200,12 @@ public sealed partial class Query<T>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <param name="defaultValue">Valor quando a linha seguinte não existe (padrão: ausente).</param>
     /// <returns>Consulta de pares (linha, valor).</returns>
+    /// <example>
+    /// <code>
+    /// var proxima = vendas.WithLead(v =&gt; v.Dia, v =&gt; v.Dia).Select(x =&gt; (x.Item.Dia, Proxima: x.Value.ToNullable())).ToList();   // LEAD(Dia) OVER (ORDER BY Dia)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, Maybe<TValue> Value)> WithLead<TOrder, TValue>(
         Expression<Func<T, TOrder>> orderBy, Func<T, TValue> value, int offset = 1, Func<T, object?>? partitionBy = null,
         bool descending = false, NullOrdering nulls = NullOrdering.Default, Maybe<TValue> defaultValue = default)
@@ -166,6 +220,13 @@ public sealed partial class Query<T>
     /// <param name="descending">Ordem decrescente.</param>
     /// <param name="nulls">Posição dos nulos.</param>
     /// <returns>Consulta de pares (linha, total acumulado).</returns>
+    /// <example>
+    /// <code>
+    /// var acumulado = vendas.WithRunningTotal(v =&gt; v.Dia, v =&gt; v.Valor, partitionBy: v =&gt; v.Loja).Select(x =&gt; (x.Item.Loja, x.Total)).ToList();
+    /// // SUM(Valor) OVER (PARTITION BY Loja ORDER BY Dia ROWS UNBOUNDED PRECEDING)
+    /// </code>
+    /// </example>
+    [Pure]
     public Query<(T Item, TNumber Total)> WithRunningTotal<TOrder, TNumber>(
         Expression<Func<T, TOrder>> orderBy, Func<T, TNumber> value, Func<T, object?>? partitionBy = null,
         bool descending = false, NullOrdering nulls = NullOrdering.Default)

@@ -55,7 +55,7 @@ public class ExtensibilityTests
 
         var fa = cache.CompileColumn(a);
         var fb = cache.CompileColumn(b);
-        cache.CompileColumn(c);
+        _ = cache.CompileColumn(c);
 
         Assert.Same(fa, fb);
         Assert.Equal(2, cache.Count);

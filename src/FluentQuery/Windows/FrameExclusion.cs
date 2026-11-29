@@ -1,6 +1,12 @@
 namespace FluentQuery;
 
 /// <summary>Cláusula <c>EXCLUDE</c> do frame.</summary>
+/// <example>
+/// <code>
+/// var semAtual = WindowFrame.EntirePartition.Excluding(FrameExclusion.CurrentRow);   // ... EXCLUDE CURRENT ROW
+/// var media = vendas.WithWindow(WindowFunctions.Aggregate((Venda v) =&gt; v.Valor, Aggregators.Average&lt;decimal&gt;(), semAtual), v =&gt; v.Dia, partitionBy: v =&gt; v.Loja);
+/// </code>
+/// </example>
 public enum FrameExclusion
 {
     /// <summary><c>EXCLUDE NO OTHERS</c> (padrão): não exclui nada.</summary>

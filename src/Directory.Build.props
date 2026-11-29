@@ -1,0 +1,9 @@
+<Project>
+  <!-- Projetos publicados: herdam as regras comuns e exigem XML docs completos (CS1591 vira erro). -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- [Pure] (System.Diagnostics.Contracts) só é gravado no assembly com CONTRACTS_FULL; o analisador FQ0003 e as IDEs o leem. -->
+    <DefineConstants>$(DefineConstants);CONTRACTS_FULL</DefineConstants>
+  </PropertyGroup>
+</Project>
