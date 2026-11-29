@@ -56,6 +56,10 @@ FluentQuery.DmlResult<T>.Deleted.get -> System.Collections.Generic.IReadOnlyList
 FluentQuery.DmlResult<T>.Inserted.get -> System.Collections.Generic.IReadOnlyList<T>!
 FluentQuery.DmlResult<T>.Rows.get -> System.Collections.Generic.IReadOnlyList<T>!
 FluentQuery.DmlResult<T>.Updated.get -> System.Collections.Generic.IReadOnlyList<FluentQuery.RowChange<T>>!
+FluentQuery.FluentQueryException
+FluentQuery.FluentQueryException.FluentQueryException() -> void
+FluentQuery.FluentQueryException.FluentQueryException(string! message) -> void
+FluentQuery.FluentQueryException.FluentQueryException(string! message, System.Exception! innerException) -> void
 FluentQuery.FluentQueryOptions
 FluentQuery.FluentQueryOptions.ExpressionCompiler.get -> FluentQuery.IExpressionCompiler!
 FluentQuery.FluentQueryOptions.ExpressionCompiler.init -> void
@@ -512,3 +516,4 @@ static FluentQuery.WindowFunctions.PercentRank<T>() -> FluentQuery.IWindowFuncti
 static FluentQuery.WindowFunctions.Rank<T>() -> FluentQuery.IWindowFunction<T, int>!
 static FluentQuery.WindowFunctions.RowNumber<T>() -> FluentQuery.IWindowFunction<T, int>!
 static FluentQuery.WindowFunctions.RunningTotal<T, TNumber>(System.Func<T, TNumber>! value) -> FluentQuery.IWindowFunction<T, TNumber>!
+virtual FluentQuery.FluentQueryException.SqlState.get -> string?

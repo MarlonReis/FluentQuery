@@ -11,7 +11,7 @@ import zipfile
 
 pasta = pathlib.Path(sys.argv[1])
 pacotes = sorted(p for p in pasta.glob("*.nupkg"))
-esperados = {"FluentQuery", "FluentQuery.InPlace", "FluentQuery.Xml", "FluentQuery.Extensions.DependencyInjection"}
+esperados = {"FluentQuery", "FluentQuery.InPlace", "FluentQuery.Xml", "FluentQuery.Json", "FluentQuery.Csv", "FluentQuery.Extensions.DependencyInjection"}
 erros = []
 
 def nome_do_pacote(arquivo: pathlib.Path) -> str:

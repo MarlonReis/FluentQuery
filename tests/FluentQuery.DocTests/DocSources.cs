@@ -11,7 +11,7 @@ namespace FluentQuery.DocTests;
 internal static partial class DocSources
 {
     public static readonly string[] LibraryAssemblies =
-        ["FluentQuery", "FluentQuery.Xml", "FluentQuery.InPlace", "FluentQuery.Extensions.DependencyInjection"];
+        ["FluentQuery", "FluentQuery.Xml", "FluentQuery.InPlace", "FluentQuery.Extensions.DependencyInjection", "FluentQuery.Json", "FluentQuery.Csv"];
 
     public static string RepositoryRoot { get; } = FindRoot();
 

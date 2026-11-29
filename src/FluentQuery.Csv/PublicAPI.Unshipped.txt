@@ -1,0 +1,12 @@
+#nullable enable
+const FluentQuery.Csv.CsvFormatException.Code = "22P04" -> string!
+FluentQuery.Csv.CsvFormatException
+FluentQuery.Csv.CsvFormatException.ColumnIndex.get -> int?
+FluentQuery.Csv.CsvFormatException.ColumnName.get -> string?
+FluentQuery.Csv.CsvFormatException.CsvFormatException() -> void
+FluentQuery.Csv.CsvFormatException.CsvFormatException(string! message) -> void
+FluentQuery.Csv.CsvFormatException.CsvFormatException(string! message, System.Exception! innerException) -> void
+FluentQuery.Csv.CsvFormatException.Field.get -> string?
+FluentQuery.Csv.CsvFormatException.LineNumber.get -> long?
+FluentQuery.Csv.CsvFormatException.RecordNumber.get -> long?
+override FluentQuery.Csv.CsvFormatException.SqlState.get -> string!

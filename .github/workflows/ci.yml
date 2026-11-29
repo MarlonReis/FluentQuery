@@ -42,12 +42,16 @@ jobs:
           ! grep -q "has the following vulnerable packages" vulneraveis.txt
       - run: dotnet build --no-restore -c Release -warnaserror
       - run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --results-directory coverage
-      - name: cobertura mínima (95% linhas, 90% ramos no núcleo)
+      - name: cobertura mínima (95% linhas, 90% ramos no núcleo, no JSON e no CSV)
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
           f=$(ls coverage/*/coverage.cobertura.xml | xargs grep -l 'package name="FluentQuery.InPlace"' | head -1)
           python3 .github/scripts/coverage_gate.py "$f" FluentQuery 0.95 0.90
+          for p in Json Csv; do
+            f=$(ls coverage/*/coverage.cobertura.xml | xargs grep -l "package name=\"FluentQuery.$p\"" | head -1)
+            python3 .github/scripts/coverage_gate.py "$f" "FluentQuery.$p" 0.95 0.90
+          done
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
         with:
@@ -85,7 +89,7 @@ jobs:
             8.0.x
             10.0.x
       - run: dotnet tool update -g docfx --version 2.77.0
-      - run: dotnet build -c Release src/FluentQuery.Xml src/FluentQuery.InPlace src/FluentQuery.Extensions.DependencyInjection
+      - run: dotnet build -c Release src/FluentQuery.Xml src/FluentQuery.Json src/FluentQuery.Csv src/FluentQuery.InPlace src/FluentQuery.Extensions.DependencyInjection
       - run: docfx docs/docfx.json --warningsAsErrors
       - uses: actions/upload-artifact@v4
         with:

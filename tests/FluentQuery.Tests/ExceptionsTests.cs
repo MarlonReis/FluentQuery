@@ -6,6 +6,35 @@ namespace FluentQuery.Tests;
 
 public class ExceptionsTests
 {
+    private sealed class ErroDeTeste : FluentQueryException
+    {
+        public ErroDeTeste() { }
+
+        public ErroDeTeste(string message) : base(message) { }
+
+        public ErroDeTeste(string message, Exception innerException) : base(message, innerException) { }
+    }
+
+    [Fact]
+    public void FluentQueryException_HasNoSqlStateByDefault_AndKeepsMessageAndCause()
+    {
+        var causa = new ArgumentException("causa");
+
+        Assert.Null(new ErroDeTeste().SqlState);
+        Assert.False(string.IsNullOrWhiteSpace(new ErroDeTeste().Message));
+        Assert.Equal("m", new ErroDeTeste("m").Message);
+        Assert.Same(causa, new ErroDeTeste("m", causa).InnerException);
+    }
+
+    [Fact]
+    public void CoreExceptions_AreNotFluentQueryExceptions_ToKeepTheirBclBaseTypes()
+    {
+        // ADR 0013: as três exceções do núcleo continuam derivando da BCL; FluentQueryException é para os pacotes de entrada.
+        Assert.False(typeof(FluentQueryException).IsAssignableFrom(typeof(CardinalityViolationException)));
+        Assert.False(typeof(FluentQueryException).IsAssignableFrom(typeof(RecursionLimitExceededException)));
+        Assert.False(typeof(FluentQueryException).IsAssignableFrom(typeof(InvalidPatternException)));
+    }
+
     [Fact]
     public void SqlStateExceptions_KeepTheBclBaseTypes_SoExistingCatchesStillWork()
     {

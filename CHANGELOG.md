@@ -4,6 +4,21 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### JSON e CSV, Fase 1: base dos pacotes
+
+Decisões no ADR 0013.
+
+#### Adicionado
+- `FluentQueryException`: base abstrata dos erros de dados dos pacotes de entrada, com `SqlState` virtual.
+- Pacote `FluentQuery.Json` com `JsonDeserializationException` (SQLSTATE `22032`), que informa caminho, linha,
+  posição e tipo esperado, sem o valor lido.
+- Pacote `FluentQuery.Csv` com `CsvFormatException` (SQLSTATE `22P04`), que informa linha, registro e coluna; o
+  valor do campo só aparece quando pedido.
+- Projetos `tests/FluentQuery.Json.Tests` e `tests/FluentQuery.Csv.Tests`.
+- Regras de arquitetura: o núcleo não referencia `System.Text.Json` nem XML, não tem tipos com JSON ou CSV no nome,
+  e o pacote CSV não depende de nada além do núcleo e da BCL.
+- CI: os dois pacotes entram no DocFX, na conferência dos `.nupkg` e na cobertura mínima.
+
 ### Correções nos alvos net9.0 e net10.0
 
 #### Corrigido

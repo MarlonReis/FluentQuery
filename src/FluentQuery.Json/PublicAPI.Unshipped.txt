@@ -1,0 +1,11 @@
+#nullable enable
+const FluentQuery.Json.JsonDeserializationException.Code = "22032" -> string!
+FluentQuery.Json.JsonDeserializationException
+FluentQuery.Json.JsonDeserializationException.BytePositionInLine.get -> long?
+FluentQuery.Json.JsonDeserializationException.JsonDeserializationException() -> void
+FluentQuery.Json.JsonDeserializationException.JsonDeserializationException(string! message) -> void
+FluentQuery.Json.JsonDeserializationException.JsonDeserializationException(string! message, System.Exception! innerException) -> void
+FluentQuery.Json.JsonDeserializationException.LineNumber.get -> long?
+FluentQuery.Json.JsonDeserializationException.Path.get -> string?
+FluentQuery.Json.JsonDeserializationException.TargetType.get -> System.Type?
+override FluentQuery.Json.JsonDeserializationException.SqlState.get -> string!

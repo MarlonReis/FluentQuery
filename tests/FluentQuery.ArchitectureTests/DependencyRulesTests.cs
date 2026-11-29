@@ -20,16 +20,53 @@ public class DependencyRulesTests
     }
 
     [Fact]
-    public void Core_DoesNotDependOnXmlDiOrUseCases()
+    public void Core_DoesNotDependOnDataFormatsDiOrUseCases()
         => Types().That().ResideInAssembly(Assemblies.Core)
             .Should().NotDependOnAny(Types().That().ResideInNamespace("System.Xml")
                 .Or().ResideInNamespace("System.Xml.Serialization")
+                .Or().ResideInNamespace("System.Text.Json")
+                .Or().ResideInNamespace("System.Text.Json.Serialization")
+                .Or().ResideInNamespace("System.Text.Json.Serialization.Metadata")
                 .Or().ResideInNamespace("Microsoft.Extensions.DependencyInjection")
                 .Or().ResideInAssembly(Assemblies.Xml)
                 .Or().ResideInAssembly(Assemblies.DependencyInjection)
-                .Or().ResideInAssembly(Assemblies.InPlace))
-            .Because("o núcleo não pode conhecer XML, DI ou casos de uso")
+                .Or().ResideInAssembly(Assemblies.InPlace)
+                .Or().ResideInAssembly(Assemblies.Json)
+                .Or().ResideInAssembly(Assemblies.Csv))
+            .Because("o núcleo não pode conhecer XML, JSON, CSV, DI ou casos de uso")
             .Check(Assemblies.Architecture);
+
+    [Theory]
+    [InlineData("System.Text.Json")]
+    [InlineData("System.Xml")]
+    [InlineData("System.Private.Xml")]
+    [InlineData("System.Xml.ReaderWriter")]
+    [InlineData("System.Xml.XmlSerializer")]
+    public void Core_DoesNotReferenceDataFormatAssemblies(string forbidden)
+    {
+        // System.Text.Json começa com "System" e passaria pela regra da BCL; por isso a proibição explícita (ADR 0013).
+        var references = Assemblies.Core.GetReferencedAssemblies().Select(a => a.Name!).ToArray();
+        Assert.DoesNotContain(forbidden, references);
+    }
+
+    [Fact]
+    public void Core_DoesNotMentionCsvOrJsonInTypeNames()
+    {
+        var offenders = Assemblies.Core.GetTypes()
+            .Where(t => t.FullName!.Contains("Json", StringComparison.OrdinalIgnoreCase) || t.FullName.Contains("Csv", StringComparison.OrdinalIgnoreCase))
+            .Select(t => t.FullName)
+            .ToArray();
+        Assert.Empty(offenders);
+    }
+
+    [Fact]
+    public void CsvPackage_ReferencesOnlyTheCoreAndTheBaseClassLibrary()
+    {
+        var references = Assemblies.Csv.GetReferencedAssemblies().Select(a => a.Name!).ToArray();
+        Assert.All(references, name => Assert.True(
+            name == "FluentQuery" || (name.StartsWith("System", StringComparison.Ordinal) && name != "System.Text.Json"),
+            $"FluentQuery.Csv referencia '{name}'; o pacote CSV não tem dependências externas."));
+    }
 
     [Fact]
     public void OptionalPackages_DoNotDependOnEachOther()
@@ -50,6 +87,8 @@ public class DependencyRulesTests
     [InlineData("FluentQuery.Xml")]
     [InlineData("FluentQuery.InPlace")]
     [InlineData("FluentQuery.Extensions.DependencyInjection")]
+    [InlineData("FluentQuery.Json")]
+    [InlineData("FluentQuery.Csv")]
     public void OptionalPackages_ReferenceOnlyTheCoreAmongLibraryAssemblies(string assemblyName)
     {
         var libraries = Assemblies.ByName(assemblyName).GetReferencedAssemblies()

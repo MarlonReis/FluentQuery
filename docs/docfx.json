@@ -9,6 +9,8 @@
             "FluentQuery/FluentQuery.csproj",
             "FluentQuery.InPlace/FluentQuery.InPlace.csproj",
             "FluentQuery.Xml/FluentQuery.Xml.csproj",
+            "FluentQuery.Json/FluentQuery.Json.csproj",
+            "FluentQuery.Csv/FluentQuery.Csv.csproj",
             "FluentQuery.Extensions.DependencyInjection/FluentQuery.Extensions.DependencyInjection.csproj"
           ]
         }
