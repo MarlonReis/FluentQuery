@@ -17,6 +17,8 @@
     <ProjectReference Include="..\..\src\FluentQuery.Json\FluentQuery.Json.csproj" />
     <ProjectReference Include="..\..\src\FluentQuery.Csv\FluentQuery.Csv.csproj" />
     <ProjectReference Include="..\..\src\FluentQuery.Extensions.DependencyInjection\FluentQuery.Extensions.DependencyInjection.csproj" />
+    <!-- Os exemplos do README usam os modelos e a massa eSocial dos samples (ADR 0021). -->
+    <ProjectReference Include="..\..\samples\FluentQuery.Docs.Samples\FluentQuery.Docs.Samples.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- O vocabulário dos exemplos é compilado junto com cada exemplo (não faz parte deste assembly). -->

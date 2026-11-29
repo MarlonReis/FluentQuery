@@ -38,3 +38,5 @@
   href: 0019-materializacao-em-colecoes.md
 - name: "ADR 0020: materialização (AOT, desempenho, mutação e documentação)"
   href: 0020-materializacao-verificacao.md
+- name: "ADR 0021: os exemplos do README vêm de um projeto de samples testado"
+  href: 0021-exemplos-do-readme.md

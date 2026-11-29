@@ -4,6 +4,31 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Documentação: README do zero com exemplos eSocial testados
+
+Decisões no ADR 0021.
+
+#### Adicionado
+- README novo, em 12 seções: visão geral, instalação, início rápido, conceitos, referência de cada recurso (SQL
+  equivalente, assinatura, exemplo, resultado e observações), fontes XML/JSON/CSV, materialização, erros,
+  desempenho e segurança, extensibilidade, receitas eSocial, FAQ, limitações conhecidas, migração e contribuição.
+  Sete diagramas Mermaid (pacotes, pipeline, classes do núcleo, eventos, leitura até a materialização, escolha da
+  coleção e exceções).
+- Projeto `samples/FluentQuery.Docs.Samples` (net8/9/10): modelos C# completos dos eventos S-1010, S-1200 e S-1210 do
+  leiaute S-1.3 gerados dos XSDs, massa fictícia em XML, JSON, NDJSON e CSV, e 111 exemplos cujo código e resultado
+  são os do README.
+- `ReadmeTests`: cada bloco do README é igual ao trecho do sample e cada tabela é o resultado calculado.
+- Scripts `preencher_readme.py`, `tabela_modelos.py`, `verificar_links.py`, `cobertura_api.py` e
+  `validar_mermaid.mjs`, e configuração do markdownlint (`.markdownlint-cli2.jsonc`).
+
+#### Alterado
+- `FluentQuery.DocTests` compila os blocos do README contra o assembly de samples, e `using var` no início de um
+  exemplo não é mais tratado como diretiva `using`.
+
+#### Conhecido
+- O id `FluentQuery` no nuget.org pertence a outro pacote (Azure Table Storage, 2020); o pacote principal precisa de
+  outro id antes da publicação. Os ids dos pacotes complementares estão livres.
+
 ### Materialização, Fase 8: verificação e documentação
 
 Decisões no ADR 0020.

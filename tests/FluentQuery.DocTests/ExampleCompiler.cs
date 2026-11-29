@@ -79,7 +79,7 @@ internal static partial class ExampleCompiler
     private static string Wrap(string name, string code)
     {
         var lines = code.Split('\n');
-        var usings = lines.TakeWhile(l => l.StartsWith("using ", StringComparison.Ordinal) || l.Trim().Length == 0).ToArray();
+        var usings = lines.TakeWhile(l => UsingDirective().IsMatch(l) || l.Trim().Length == 0).ToArray();   // "using var x = ..." fica no corpo
 
         // Declarações de tipo (a partir da primeira linha "public ... class/record/struct" sem indentação) ficam fora do método.
         var rest = lines.Skip(usings.Length).ToArray();
@@ -103,6 +103,9 @@ internal static partial class ExampleCompiler
         return text.ToString();
     }
 
+    [GeneratedRegex(@"^using (static )?[A-Za-z0-9_.]+( = [A-Za-z0-9_.<>, ]+)?;\s*$")]
+    private static partial Regex UsingDirective();
+
     [GeneratedRegex(@"^(public|internal) (sealed |static |abstract |readonly )*(partial )?(class|record|struct|interface) ")]
     private static partial Regex TypeDeclaration();
 
@@ -110,7 +113,7 @@ internal static partial class ExampleCompiler
     {
         var trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         var library = DocSources.LibraryAssemblies.Select(n => Path.Combine(AppContext.BaseDirectory, n + ".dll"));
-        var extra = new[] { "Microsoft.Extensions.DependencyInjection.dll", "Microsoft.Extensions.DependencyInjection.Abstractions.dll" }
+        var extra = new[] { "Microsoft.Extensions.DependencyInjection.dll", "Microsoft.Extensions.DependencyInjection.Abstractions.dll", "FluentQuery.Docs.Samples.dll" }
             .Select(n => Path.Combine(AppContext.BaseDirectory, n));
 
         return trusted.Where(p => Path.GetFileName(p).StartsWith("System", StringComparison.Ordinal) || Path.GetFileName(p) is "netstandard.dll" or "mscorlib.dll")
