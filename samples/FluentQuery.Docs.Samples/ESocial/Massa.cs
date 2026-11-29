@@ -59,7 +59,7 @@ public static class Massa
     /// <exception cref="FileNotFoundException">Quando o arquivo não existe na massa.</exception>
     public static string Texto(string caminho)
     {
-        using var stream = typeof(Massa).Assembly.GetManifestResourceStream("Data/" + caminho)
+        using var stream = Recurso("Data/" + caminho)
             ?? throw new FileNotFoundException("Arquivo inexistente na massa de dados.", caminho);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
@@ -70,12 +70,20 @@ public static class Massa
     /// <returns>O conteúdo do esquema.</returns>
     /// <exception cref="FileNotFoundException">Quando o esquema não existe.</exception>
     public static Stream Leiaute(string arquivo)
-        => typeof(Massa).Assembly.GetManifestResourceStream("Leiaute/" + arquivo)
+        => Recurso("Leiaute/" + arquivo)
             ?? throw new FileNotFoundException("Esquema inexistente.", arquivo);
 
     private static string[] Arquivos(string prefixo)
-        => [.. typeof(Massa).Assembly.GetManifestResourceNames()
+        => [.. NomesDosRecursos.Value.Keys
             .Where(n => n.StartsWith("Data/" + prefixo, StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
             .Select(n => Texto(n["Data/".Length..]))];
+
+    // No Windows, %(RecursiveDir) do MSBuild usa '\' ("Data/xml\S1010-01.xml"); os nomes são normalizados para '/'.
+    private static readonly Lazy<Dictionary<string, string>> NomesDosRecursos = new(() => typeof(Massa).Assembly
+        .GetManifestResourceNames()
+        .ToDictionary(n => n.Replace('\\', '/'), n => n, StringComparer.Ordinal));
+
+    private static Stream? Recurso(string nome)
+        => NomesDosRecursos.Value.TryGetValue(nome, out var real) ? typeof(Massa).Assembly.GetManifestResourceStream(real) : null;
 }

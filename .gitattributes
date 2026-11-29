@@ -1,0 +1,5 @@
+# Massa de dados, README e samples com LF em qualquer sistema: os testes comparam o texto byte a byte,
+# e o checkout do Windows (core.autocrlf=true) trocaria as quebras de linha por CRLF.
+samples/** text=auto eol=lf
+README.md text eol=lf
+*.xsd text eol=lf
