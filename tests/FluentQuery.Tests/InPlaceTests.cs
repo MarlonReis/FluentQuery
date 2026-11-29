@@ -56,7 +56,7 @@ public class InPlaceTests
         Assert.Equal(new UpsertCounts(1, 1), contagem);
         Assert.Equal([("a", 1), ("b", 2), ("c", 3), ("z", 9)], lista.Select(i => (i.Sku!, i.Qtd ?? -1)));
 
-        Assert.Throws<InvalidOperationException>(() => lista.UpsertInPlace([new Item("a", 1), new Item("a", 2)], i => i.Sku));
+        Assert.Throws<CardinalityViolationException>(() => lista.UpsertInPlace([new Item("a", 1), new Item("a", 2)], i => i.Sku));
         Assert.Equal(4, lista.Count);   // falhou: a lista não foi alterada
 
         var somando = lista.UpsertInPlace([new Item("a", 10)], i => i.Sku, (atual, novo) => atual with { Qtd = atual.Qtd + novo.Qtd });

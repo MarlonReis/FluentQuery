@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Linq;
 using FluentQuery.Internal.Joins;
@@ -30,6 +31,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
+    [RequiresUnreferencedCode(ColumnSetKey.TrimmingMessage)]
     public Query<TResult> InnerJoinUsing<TOther, TResult>(IEnumerable<TOther> other, Func<T, TOther, TResult> result, params string[] columns)
     {
         ArgumentNullException.ThrowIfNull(columns);
@@ -52,6 +54,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
+    [RequiresUnreferencedCode(ColumnSetKey.TrimmingMessage)]
     public Query<TResult> LeftJoinUsing<TOther, TResult>(IEnumerable<TOther> other, Func<T, Maybe<TOther>, TResult> result, params string[] columns)
     {
         ArgumentNullException.ThrowIfNull(other);
@@ -82,6 +85,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
+    [RequiresUnreferencedCode(ColumnSetKey.TrimmingMessage)]
     public Query<TResult> NaturalJoin<TOther, TResult>(IEnumerable<TOther> other, Func<T, TOther, TResult> result)
     {
         var columns = ColumnSetKey.CommonColumns<T, TOther>();
@@ -142,7 +146,7 @@ public sealed partial class Query<T>
     /// Subconsulta escalar: o único valor da consulta, <see cref="Maybe{T}.None"/> (<c>NULL</c>) quando não há linhas.
     /// </summary>
     /// <returns>O valor, ou ausente.</returns>
-    /// <exception cref="InvalidOperationException">Quando a consulta devolve mais de uma linha (erro também no SQL).</exception>
+    /// <exception cref="CardinalityViolationException">Quando a consulta devolve mais de uma linha (erro também no SQL).</exception>
     /// <example>
     /// <code>
     /// Maybe&lt;decimal?&gt; teto = q.OrderByDescending(f =&gt; f.Salario, NullOrdering.Last).Select(f =&gt; f.Salario).Take(1).AsScalar();   // (SELECT ... FETCH FIRST 1 ROW ONLY)
@@ -159,7 +163,7 @@ public sealed partial class Query<T>
 
         var value = e.Current;
         return e.MoveNext()
-            ? throw new InvalidOperationException("A subconsulta escalar devolveu mais de uma linha.")
+            ? throw new CardinalityViolationException("A subconsulta escalar devolveu mais de uma linha.")
             : Maybe<T>.Some(value);
     }
 
@@ -178,6 +182,7 @@ public sealed partial class Query<T>
         }
     }
 
+    [RequiresUnreferencedCode(ColumnSetKey.TrimmingMessage)]
     private Query<TResult> JoinOnColumns<TOther, TResult>(IEnumerable<TOther> other, Func<T, TOther, TResult> result, IReadOnlyList<string> columns, string operation)
     {
         ArgumentNullException.ThrowIfNull(other);

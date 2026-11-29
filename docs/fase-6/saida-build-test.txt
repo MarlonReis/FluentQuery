@@ -1,0 +1,48 @@
+$ dotnet build -warnaserror --no-incremental
+    0 Error(s)
+    0 Warning(s)
+Time Elapsed 00:00:16.39
+
+$ dotnet test --collect:"XPlat Code Coverage"
+Passed!  - Failed:     0, Passed:   159, Skipped:     0, Total:   159, Duration: 291 ms - FluentQuery.ParityTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    30, Skipped:     0, Total:    30, Duration: 637 ms - FluentQuery.ArchitectureTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    28, Skipped:     0, Total:    28, Duration: 2 s - FluentQuery.Analyzers.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:     4, Skipped:     0, Total:     4, Duration: 3 s - FluentQuery.DocTests.dll (net8.0)
+Passed!  - Failed:     0, Passed:   222, Skipped:     0, Total:   222, Duration: 599 ms - FluentQuery.Tests.dll (net8.0)
+
+Cobertura (FluentQuery.Tests, coverlet): núcleo linhas 98,4%, ramos 94,9%; InPlace 98,8%/100%; Xml 93,8%/100%; DI 100%/100%
+Gate do CI (.github/scripts/coverage_gate.py): FluentQuery: linhas 98.4% (mín. 95%), ramos 94.9% (mín. 90%)
+
+$ dotnet list package --vulnerable --include-transitive
+Nenhum projeto com pacote vulnerável (antes da correção: SQLitePCLRaw.lib.e_sqlite3 2.1.6, High, GHSA-2m69-gcr7-jv3q, em FluentQuery.ParityTests)
+
+$ dotnet publish tests/FluentQuery.AotSmoke -f net8.0 -c Release -r linux-x64 -warnaserror && ./FluentQuery.AotSmoke
+0 avisos IL2xxx/IL3xxx
+FluentQuery AOT smoke: /tmp/aot/FluentQuery.AotSmoke ok
+exit=0
+(Antes da correção do ExpressionKey: Unhandled Exception: System.InvalidOperationException: There is no metadata token available for the given member.)
+
+$ dotnet pack -c Release -warnaserror && python3 .github/scripts/check_packages.py
+FluentQuery.0.1.0-alpha.0.7.nupkg: 9 arquivos
+FluentQuery.Extensions.DependencyInjection.0.1.0-alpha.0.7.nupkg: 8 arquivos
+FluentQuery.InPlace.0.1.0-alpha.0.7.nupkg: 8 arquivos
+FluentQuery.Xml.0.1.0-alpha.0.7.nupkg: 8 arquivos
+pacotes ok
+
+$ docfx docs/docfx.json --warningsAsErrors
+exit=0, 0 avisos
+
+$ dotnet stryker --config-file stryker-config.json
+Mutantes: 827 mortos, 586 timeout, 167 sobreviventes, 15 sem cobertura, 391 erro de compilação, 543 ignorados
+Score (mortos + timeout) / (mortos + timeout + sobreviventes + sem cobertura) = 1413 / 1595 = 88,59% (meta 80%, break 80%)
+Sem contar timeouts como detectados: 827 / 1009 = 82,0%
+Arquivos com mais sobreviventes: ExpressionKey 13, DateConditionExtensions 11, Condition 10, SqlFunctions 10, MemberPath 10, FrameResolver 9
+
+$ dotnet run -c Release -f net8.0 --project benchmarks/FluentQuery.Benchmarks -- --budget --short
+Where        razão   3.03 (limite 99.00) ok
+AndOr        razão   4.57 (limite 99.00) ok
+OrderByTake  razão   1.51 (limite 99.00) ok
+Join         razão   2.76 (limite 99.00) ok
+GroupBy      razão   0.90 (limite 99.00) ok
+RowNumber    razão   1.98 (limite 99.00) ok
+(orçamento inicial calibrado depois desta medição; ver docs/fase-6/benchmarks.md)

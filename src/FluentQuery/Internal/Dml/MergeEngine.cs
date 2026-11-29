@@ -69,7 +69,7 @@ internal sealed class MergeEngine<T, TSource, TKey>
 
             if (applied is not null)
             {
-                throw new InvalidOperationException(string.Format(
+                throw new CardinalityViolationException(string.Format(
                     CultureInfo.InvariantCulture,
                     "MERGE: a linha de destino de chave '{0}' casa com mais de uma linha de origem; o comando não pode afetar a mesma linha duas vezes.",
                     _targetKey(row)));

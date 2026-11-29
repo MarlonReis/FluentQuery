@@ -120,11 +120,15 @@ public class PublicApiRulesTests
 
         foreach (var type in PublicTypes(Load(assemblyName)).Where(t => !t.IsInterface && !t.IsEnum))
         {
+            // Só o estado declarado pela biblioteca: as exceções herdam de System.Exception campos e setters que não
+            // são nossos (_message, Source, HelpLink). ADR 0012.
             violations.AddRange(type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+                .Where(f => f.DeclaringType?.Assembly == type.Assembly)
                 .Where(f => !f.IsInitOnly)
                 .Select(f => $"{type.Name}.{f.Name} não é readonly"));
 
             violations.AddRange(type.GetProperties(BindingFlags.Instance | BindingFlags.Public)
+                .Where(p => p.DeclaringType?.Assembly == type.Assembly)
                 .Where(p => p.SetMethod is { IsPublic: true } setter && !IsInitOnly(setter))
                 .Select(p => $"{type.Name}.{p.Name} tem setter público"));
         }

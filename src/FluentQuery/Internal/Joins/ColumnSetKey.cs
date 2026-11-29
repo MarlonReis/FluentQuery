@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
@@ -16,12 +17,16 @@ namespace FluentQuery.Internal.Joins;
 /// </remarks>
 internal sealed class ColumnSetKey : IEquatable<ColumnSetKey>
 {
+    public const string TrimmingMessage =
+        "USING e NATURAL JOIN descobrem as colunas pelo nome, por reflexão. Com trimming ou Native AOT, preserve as propriedades públicas dos dois tipos (DynamicDependency ou TrimmerRootDescriptor) ou use InnerJoin/LeftJoin com seletores de chave.";
+
     private static readonly ConcurrentDictionary<(Type Type, string Name), Func<object, object?>> Getters = new();
 
     private readonly object[] _values;
 
     private ColumnSetKey(object[] values) => _values = values;
 
+    [RequiresUnreferencedCode(TrimmingMessage)]
     public static Func<TRow, ColumnSetKey?> Selector<TRow>(IReadOnlyList<string> columns)
     {
         var getters = columns.Select(c => Getters.GetOrAdd((typeof(TRow), c), static k => CompileGetter(k.Type, k.Name))).ToArray();
@@ -43,12 +48,14 @@ internal sealed class ColumnSetKey : IEquatable<ColumnSetKey>
     }
 
     /// <summary>Colunas (propriedades públicas legíveis) de mesmo nome e tipo nos dois lados, na ordem de <typeparamref name="TLeft"/>.</summary>
+    [RequiresUnreferencedCode(TrimmingMessage)]
     public static IReadOnlyList<string> CommonColumns<TLeft, TRight>()
     {
         var right = Columns(typeof(TRight)).ToDictionary(p => p.Name, p => p.PropertyType, StringComparer.Ordinal);
         return [.. Columns(typeof(TLeft)).Where(p => right.TryGetValue(p.Name, out var type) && type == p.PropertyType).Select(p => p.Name)];
     }
 
+    [RequiresUnreferencedCode(TrimmingMessage)]
     public static void Validate<TLeft, TRight>(IReadOnlyList<string> columns)
     {
         if (columns.Count == 0)
@@ -83,9 +90,11 @@ internal sealed class ColumnSetKey : IEquatable<ColumnSetKey>
         return hash.ToHashCode();
     }
 
+    [RequiresUnreferencedCode(TrimmingMessage)]
     private static IEnumerable<PropertyInfo> Columns(Type type)
         => type.GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanRead && p.GetIndexParameters().Length == 0);
 
+    [RequiresUnreferencedCode(TrimmingMessage)]
     private static Func<object, object?> CompileGetter(Type type, string name)
     {
         var row = Expression.Parameter(typeof(object), "row");

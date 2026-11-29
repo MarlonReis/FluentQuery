@@ -4,6 +4,34 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Fase 6: pacote, AOT, exceções, benchmarks e CI
+
+Decisões no ADR 0012.
+
+#### Adicionado
+- Metadados de pacote: licença MIT, README e LICENSE no `.nupkg`, símbolos `.snupkg`, SourceLink, validação de pacote
+  e versão por MinVer (tags `vX.Y.Z`).
+- `PublicAPI.Shipped.txt`/`PublicAPI.Unshipped.txt` em cada pacote (PublicApiAnalyzers).
+- Alvos `net9.0` e `net10.0` quando o SDK do build os suporta (no CI).
+- Compatibilidade com trimming e Native AOT (`IsAotCompatible`), com `tests/FluentQuery.AotSmoke` publicado e executado
+  como binário nativo. `docs/aot.md` explica o que exige atenção.
+- Exceções com SQLSTATE: `CardinalityViolationException` (21000), `RecursionLimitExceededException` (54001) e
+  `InvalidPatternException` (22025/2201B), derivadas das exceções da BCL lançadas antes.
+- `benchmarks/FluentQuery.Benchmarks` com orçamento de regressão (`budget.json`) contra LINQ.
+- Workflows `ci.yml`, `release.yml` e `mutation.yml`, Dependabot, `SECURITY.md` e configuração do Stryker.NET.
+
+#### Alterado
+- `AddFluentQuery(services, options = null)` virou `AddFluentQuery(services)` e `AddFluentQuery(services, options)`;
+  `options` nulo agora lança `ArgumentNullException`.
+- `XmlSource.As<T>(deserializer = null)` virou `As<T>()` (reflexão, marcado com `RequiresUnreferencedCode`) e
+  `As<T>(Func<string, T>)` (compatível com AOT; `null` lança `ArgumentNullException`).
+- `InnerJoinUsing`, `LeftJoinUsing` e `NaturalJoin` são marcados com `RequiresUnreferencedCode`.
+- O parâmetro `TKey` das junções com seletor de chave ganhou `DynamicallyAccessedMembers(PublicProperties)`.
+
+#### Corrigido
+- O cache de expressões falhava em Native AOT (`MetadataToken` indisponível) na primeira consulta.
+- Dependência vulnerável nos testes de paridade (`SQLitePCLRaw.lib.e_sqlite3` 2.1.6) atualizada para 2.1.14.
+
 ### Fase 5: documentação, doc-tests e analisadores
 
 Decisões no ADR 0011.

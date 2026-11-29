@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace FluentQuery.Internal.Joins;
@@ -10,7 +11,7 @@ namespace FluentQuery.Internal.Joins;
 /// </summary>
 internal static class JoinAlgorithms
 {
-    public static IEnumerable<TResult> Inner<TLeft, TRight, TKey, TResult>(
+    public static IEnumerable<TResult> Inner<TLeft, TRight, [DynamicallyAccessedMembers(JoinKey.KeyMembers)] TKey, TResult>(
         IEnumerable<TLeft> left, IEnumerable<TRight> right, Func<TLeft, TKey> leftKey, Func<TRight, TKey> rightKey,
         Func<TLeft, TRight, TResult> result)
     {
@@ -25,7 +26,7 @@ internal static class JoinAlgorithms
         }
     }
 
-    public static IEnumerable<TResult> Left<TLeft, TRight, TKey, TResult>(
+    public static IEnumerable<TResult> Left<TLeft, TRight, [DynamicallyAccessedMembers(JoinKey.KeyMembers)] TKey, TResult>(
         IEnumerable<TLeft> left, IEnumerable<TRight> right, Func<TLeft, TKey> leftKey, Func<TRight, TKey> rightKey,
         Func<TLeft, Maybe<TRight>, TResult> result)
     {
@@ -47,7 +48,7 @@ internal static class JoinAlgorithms
         }
     }
 
-    public static IEnumerable<TResult> Full<TLeft, TRight, TKey, TResult>(
+    public static IEnumerable<TResult> Full<TLeft, TRight, [DynamicallyAccessedMembers(JoinKey.KeyMembers)] TKey, TResult>(
         IEnumerable<TLeft> left, IEnumerable<TRight> right, Func<TLeft, TKey> leftKey, Func<TRight, TKey> rightKey,
         Func<Maybe<TLeft>, Maybe<TRight>, TResult> result)
     {
@@ -76,7 +77,7 @@ internal static class JoinAlgorithms
         }
     }
 
-    private static IEnumerable<TRight> Unmatched<TRight, TKey>(JoinIndex<TRight, TKey> index, bool[] matched)
+    private static IEnumerable<TRight> Unmatched<TRight, [DynamicallyAccessedMembers(JoinKey.KeyMembers)] TKey>(JoinIndex<TRight, TKey> index, bool[] matched)
     {
         for (var i = 0; i < index.Count; i++)
         {

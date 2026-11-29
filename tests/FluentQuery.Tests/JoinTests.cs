@@ -75,10 +75,13 @@ public class JoinTests
 
         var inner = left.InnerJoin(right, l => (l.A, l.B), r => (r.A, r.B), (l, r) => l.A).ToArray();
         var anon = left.InnerJoin(right, l => new { l.A, l.B }, r => new { r.A, r.B }, (l, r) => l.A).ToArray();
+        // Chave declarada como object: o tipo anônimo só é conhecido em tempo de execução (caminho por reflexão).
+        var porObjeto = left.InnerJoin(right, l => (object)new { l.A, l.B }, r => new { r.A, r.B }, (l, r) => l.A).ToArray();
         var leftJoin = left.LeftJoin(right, l => (l.A, l.B), r => (r.A, r.B), (l, r) => (l.A, Matched: r.HasValue)).ToArray();
 
         Assert.Equal([2], inner);
         Assert.Equal([2], anon);
+        Assert.Equal([2], porObjeto);
         Assert.Equal([(1, false), (2, true)], leftJoin);
     }
 

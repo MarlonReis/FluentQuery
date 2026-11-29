@@ -158,7 +158,7 @@ public static class InPlaceExtensions
     /// <param name="onConflict">Nova linha a partir de <c>(existente, excluded)</c>; padrão: a linha recebida substitui a existente.</param>
     /// <returns>Quantidades de linhas inseridas e atualizadas.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
-    /// <exception cref="InvalidOperationException">Quando duas linhas de entrada têm a mesma chave; a lista não é alterada.</exception>
+    /// <exception cref="CardinalityViolationException">Quando duas linhas de entrada têm a mesma chave; a lista não é alterada.</exception>
     /// <example>
     /// <code>
     /// using FluentQuery.InPlace;
@@ -208,7 +208,7 @@ public static class InPlaceExtensions
     /// <param name="build">Declara as cláusulas <c>WHEN</c>.</param>
     /// <returns>Quantidade de linhas afetadas (inseridas + atualizadas + excluídas).</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
-    /// <exception cref="InvalidOperationException">Quando uma linha de destino seria afetada por mais de uma linha de origem.</exception>
+    /// <exception cref="CardinalityViolationException">Quando uma linha de destino seria afetada por mais de uma linha de origem.</exception>
     public static int MergeInPlace<T, TSource, TKey>(this IList<T> table, IEnumerable<TSource> source, Func<T, TKey> targetKey, Func<TSource, TKey> sourceKey, Func<MergeBuilder<T, TSource, TKey>, MergeBuilder<T, TSource, TKey>> build)
     {
         ArgumentNullException.ThrowIfNull(table);

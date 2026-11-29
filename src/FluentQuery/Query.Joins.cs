@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using FluentQuery.Internal.Joins;
 
@@ -28,7 +29,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
-    public Query<TResult> InnerJoin<TOther, TKey, TResult>(
+    public Query<TResult> InnerJoin<TOther, [DynamicallyAccessedMembers(Internal.Joins.JoinKey.KeyMembers)] TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<T, TOther, TResult> result)
     {
         ThrowIfAnyNull(other, leftKey, rightKey, result);
@@ -52,7 +53,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
-    public Query<TResult> LeftJoin<TOther, TKey, TResult>(
+    public Query<TResult> LeftJoin<TOther, [DynamicallyAccessedMembers(Internal.Joins.JoinKey.KeyMembers)] TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<T, Maybe<TOther>, TResult> result)
     {
         ThrowIfAnyNull(other, leftKey, rightKey, result);
@@ -76,7 +77,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
-    public Query<TResult> RightJoin<TOther, TKey, TResult>(
+    public Query<TResult> RightJoin<TOther, [DynamicallyAccessedMembers(Internal.Joins.JoinKey.KeyMembers)] TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<Maybe<T>, TOther, TResult> result)
     {
         ThrowIfAnyNull(other, leftKey, rightKey, result);
@@ -100,7 +101,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
-    public Query<TResult> FullJoin<TOther, TKey, TResult>(
+    public Query<TResult> FullJoin<TOther, [DynamicallyAccessedMembers(Internal.Joins.JoinKey.KeyMembers)] TKey, TResult>(
         IEnumerable<TOther> other, Func<T, TKey> leftKey, Func<TOther, TKey> rightKey, Func<Maybe<T>, Maybe<TOther>, TResult> result)
     {
         ThrowIfAnyNull(other, leftKey, rightKey, result);

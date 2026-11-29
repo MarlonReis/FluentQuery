@@ -1,7 +1,10 @@
 <Project>
   <!-- Configurações comuns a todos os projetos da solução. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- Alvos (ADR 0001, D3): net8.0 sempre; net9.0 e net10.0 quando o SDK do build os conhece (MSBuild 17.12 = SDK 9; MSBuild 18 = SDK 10; no CI, SDK 10). -->
+    <TargetFrameworks>net8.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(MSBuildVersion)', '17.12'))">$(TargetFrameworks);net9.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(MSBuildVersion)', '18.0'))">$(TargetFrameworks);net10.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

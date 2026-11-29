@@ -163,7 +163,21 @@ internal static class ExpressionKey
         {
             _key.Append('[');
             AppendType(member.DeclaringType);
-            _key.Append("::").Append(member.Name).Append('#').Append(member.MetadataToken.ToString(CultureInfo.InvariantCulture));
+            _key.Append("::").Append(member.Name);
+
+            // Sobrecargas se distinguem pelos tipos dos parâmetros. MetadataToken não serve: não existe em Native AOT.
+            var parameters = member switch
+            {
+                MethodBase m => m.GetParameters(),
+                PropertyInfo p => p.GetIndexParameters(),
+                _ => [],
+            };
+            foreach (var parameter in parameters)
+            {
+                _key.Append('(');
+                AppendType(parameter.ParameterType);
+                _key.Append(')');
+            }
 
             if (member is MethodInfo { IsGenericMethod: true } method)
             {

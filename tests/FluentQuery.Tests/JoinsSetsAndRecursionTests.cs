@@ -62,7 +62,7 @@ public class JoinsSetsAndRecursionTests
     {
         Assert.Equal(1, Pessoas.AsQuery().Where(p => p.Nome).EqualTo("Ana").Select(p => p.Id).AsScalar().Value);
         Assert.True(Pessoas.AsQuery().Where(p => p.Id).EqualTo(99).Select(p => p.Id).AsScalar().IsMissing);
-        Assert.Throws<InvalidOperationException>(() => Pessoas.AsQuery().Select(p => p.Id).AsScalar());
+        Assert.Equal("21000", Assert.Throws<CardinalityViolationException>(() => Pessoas.AsQuery().Select(p => p.Id).AsScalar()).SqlState);
     }
 
     [Fact]
@@ -108,7 +108,8 @@ public class JoinsSetsAndRecursionTests
         Assert.Equal([1, 2, 3, 4], alcancaveis.ToArray());
 
         var infinita = Query.WithRecursive([1], w => w.Select(n => n + 1), maxRecursion: 10);
-        var erro = Assert.Throws<InvalidOperationException>(() => infinita.ToArray());
+        var erro = Assert.Throws<RecursionLimitExceededException>(() => infinita.ToArray());
+        Assert.Equal("54001", erro.SqlState);
         Assert.Contains("10 iterações", erro.Message, StringComparison.Ordinal);
         Assert.Equal(11, infinita.Take(11).Count());           // em fluxo: as linhas saem antes do erro
 

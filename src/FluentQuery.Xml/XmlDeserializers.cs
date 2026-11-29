@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.IO;
 using System.Reflection;
@@ -12,8 +13,18 @@ internal static class XmlDeserializers
     /// <summary>Limite de tamanho do documento (caracteres), contra documentos gigantes.</summary>
     internal const long MaxCharactersInDocument = 50_000_000;
 
+    internal const string TrimmingMessage =
+        "A desserialização automática usa reflexão (método Deserialize do tipo ou XmlSerializer). Com trimming ou Native AOT, use As<T>(Func<string, T>) com um desserializador próprio.";
+
+    // Deserialize(string) público e estático; XmlSerializer lê propriedades e campos públicos e o construtor sem parâmetros.
+    internal const DynamicallyAccessedMemberTypes DocumentMembers =
+        DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicProperties
+        | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicParameterlessConstructor;
+
     [Pure]
-    public static Func<string, T> Resolve<T>()
+    [RequiresUnreferencedCode(TrimmingMessage)]
+    [RequiresDynamicCode(TrimmingMessage)]
+    public static Func<string, T> Resolve<[DynamicallyAccessedMembers(DocumentMembers)] T>()
     {
         var method = typeof(T).GetMethod("Deserialize", BindingFlags.Public | BindingFlags.Static, [typeof(string)]);
 
@@ -35,6 +46,8 @@ internal static class XmlDeserializers
         IgnoreComments = true,
     };
 
+    [RequiresUnreferencedCode(TrimmingMessage)]
+    [RequiresDynamicCode(TrimmingMessage)]
     private static T WithXmlSerializer<T>(string xml)
     {
         var serializer = new XmlSerializer(typeof(T));

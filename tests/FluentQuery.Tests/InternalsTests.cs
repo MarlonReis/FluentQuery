@@ -39,6 +39,22 @@ public class InternalsTests
     }
 
     [Fact]
+    public void ExpressionKey_DistinguishesOverloads_ByParameterTypes()
+    {
+        // Sem MetadataToken (indisponível em Native AOT), as sobrecargas se distinguem pelos parâmetros.
+        var keys = new[]
+        {
+            Key(f => Math.Abs(f.Idade)), Key(f => Math.Abs((long)f.Idade)), Key(f => Math.Abs((decimal)f.Idade)),
+            Key(f => f.Nome!.IndexOf('a')), Key(f => f.Nome!.IndexOf("ab", StringComparison.Ordinal)),
+            Key(f => f.Nome!.IndexOf('a', 1)), Key(f => f.Telefones![0]), Key(f => f.Nome![0]),
+        };
+
+        Assert.All(keys, Assert.NotNull);
+        Assert.Equal(keys.Length, keys.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(Key(f => Math.Abs(f.Idade)), Key(x => Math.Abs(x.Idade)));
+    }
+
+    [Fact]
     public void ExpressionKey_RejectsClosures_AndArbitraryObjects()
     {
         var local = "Ana";

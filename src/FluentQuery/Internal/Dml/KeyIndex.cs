@@ -13,14 +13,14 @@ internal static class KeyIndex
         => rows.Where(row => key(row) is not null).ToLookup(key, comparer);
 
     /// <summary>Indexa exigindo unicidade: o comando não pode afetar a mesma linha duas vezes.</summary>
-    /// <exception cref="InvalidOperationException">Quando duas linhas têm a mesma chave.</exception>
+    /// <exception cref="CardinalityViolationException">Quando duas linhas têm a mesma chave.</exception>
     public static ILookup<TKey, T> Unique<T, TKey>(IEnumerable<T> rows, Func<T, TKey> key, IEqualityComparer<TKey> comparer, string command)
     {
         var index = Build(rows, key, comparer);
 
         if (index.FirstOrDefault(group => group.Skip(1).Any()) is { } duplicate)
         {
-            throw new InvalidOperationException(string.Format(
+            throw new CardinalityViolationException(string.Format(
                 CultureInfo.InvariantCulture,
                 "{0}: duas linhas de entrada têm a mesma chave '{1}'; o comando não pode afetar a mesma linha duas vezes.",
                 command,

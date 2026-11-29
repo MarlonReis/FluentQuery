@@ -8,6 +8,8 @@
   href: semantica-null.md
 - name: Cobertura SQL
   href: cobertura-sql.md
+- name: Trimming e Native AOT
+  href: aot.md
 - name: Estudo
   items:
     - name: Índice

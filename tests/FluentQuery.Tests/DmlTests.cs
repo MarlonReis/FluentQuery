@@ -113,7 +113,7 @@ public class DmlTests
     [Fact]
     public void Upsert_FailsWhenTwoIncomingRowsShareAKey()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => Estoque().AsQuery().Upsert([new Item("a", 1), new Item("a", 2)], i => i.Sku));
+        var ex = Assert.Throws<CardinalityViolationException>(() => Estoque().AsQuery().Upsert([new Item("a", 1), new Item("a", 2)], i => i.Sku));
         Assert.Contains("'a'", ex.Message, StringComparison.Ordinal);
 
         // Duas chaves nulas não são duplicadas.
@@ -181,7 +181,7 @@ public class DmlTests
     {
         var builder = Estoque().AsQuery().Merge([new Entrada("a", 1), new Entrada("a", 2)], i => i.Sku, e => e.Sku);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => builder.WhenMatchedUpdate((i, e) => i with { Qtd = e.Qtd }).Execute());
+        var ex = Assert.Throws<CardinalityViolationException>(() => builder.WhenMatchedUpdate((i, e) => i with { Qtd = e.Qtd }).Execute());
         Assert.Contains("'a'", ex.Message, StringComparison.Ordinal);
 
         // Só uma das origens é aplicável: não há afetação dupla.

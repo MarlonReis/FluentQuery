@@ -15,3 +15,5 @@ docs/_site/
 docs/api/*.yml
 docs/api/.manifest
 docs/obj/
+StrykerOutput/
+BenchmarkDotNet.Artifacts/

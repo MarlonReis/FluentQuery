@@ -1,0 +1,17 @@
+{
+  "stryker-config": {
+    "solution": "FluentQuery.sln",
+    "project": "FluentQuery.csproj",
+    "test-projects": [
+      "tests/FluentQuery.Tests/FluentQuery.Tests.csproj",
+      "tests/FluentQuery.ParityTests/FluentQuery.ParityTests.csproj"
+    ],
+    "target-framework": "net8.0",
+    "reporters": [ "html", "json", "progress", "cleartext" ],
+    "coverage-analysis": "perTest",
+    "concurrency": 4,
+    "thresholds": { "high": 85, "low": 80, "break": 80 },
+    "mutate": [ "**/*.cs" ],
+    "ignore-methods": [ "*Exception.ctor", "ArgumentNullException.ThrowIfNull", "ArgumentException.ThrowIfNullOrEmpty", "ArgumentOutOfRangeException.ThrowIfNegative" ]
+  }
+}

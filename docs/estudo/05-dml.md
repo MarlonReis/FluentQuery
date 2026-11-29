@@ -27,7 +27,7 @@ aceitar `UNKNOWN` aqui quebra 10 dos 19 testes de paridade de DML.
 
 - chaves `NULL` não entram no índice, porque `NULL = NULL` não é verdadeiro (como uma `UNIQUE` do SQL que
   aceita vários nulos);
-- se as linhas **novas** de um `Upsert` repetem uma chave, ele lança `InvalidOperationException`, como o
+- se as linhas **novas** de um `Upsert` repetem uma chave, ele lança `CardinalityViolationException` (SQLSTATE 21000), como o
   PostgreSQL faz quando `ON CONFLICT DO UPDATE` afetaria a mesma linha duas vezes.
 
 ## `MERGE`

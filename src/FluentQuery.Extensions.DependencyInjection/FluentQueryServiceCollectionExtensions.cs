@@ -17,13 +17,34 @@ namespace FluentQuery;
 public static class FluentQueryServiceCollectionExtensions
 {
     /// <summary>
+    /// Registra o FluentQuery com <see cref="FluentQueryOptions.Default"/>: <see cref="FluentQueryOptions"/>,
+    /// <see cref="IExpressionCompiler"/> e <see cref="IQueryFactory"/> como singletons (<c>TryAdd</c>).
+    /// </summary>
+    /// <param name="services">Coleção de serviços.</param>
+    /// <returns>A própria coleção, para encadear.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="services"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// using Microsoft.Extensions.DependencyInjection;
+    ///
+    /// var queries = new ServiceCollection().AddFluentQuery().BuildServiceProvider().GetRequiredService&lt;IQueryFactory&gt;();
+    /// var total = queries.From(funcionarios).Count();   // 5
+    /// </code>
+    /// </example>
+    public static IServiceCollection AddFluentQuery(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return services.AddFluentQuery(_ => FluentQueryOptions.Default);
+    }
+
+    /// <summary>
     /// Registra <see cref="FluentQueryOptions"/>, <see cref="IExpressionCompiler"/> e <see cref="IQueryFactory"/> como singletons.
     /// Registros já existentes não são substituídos (<c>TryAdd</c>).
     /// </summary>
     /// <param name="services">Coleção de serviços.</param>
-    /// <param name="options">Opções; padrão: <see cref="FluentQueryOptions.Default"/>.</param>
+    /// <param name="options">Opções usadas por todas as consultas criadas pelo contêiner.</param>
     /// <returns>A própria coleção, para encadear.</returns>
-    /// <exception cref="ArgumentNullException">Quando <paramref name="services"/> é nulo.</exception>
+    /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
     /// <example>
     /// <code>
     /// using Microsoft.Extensions.DependencyInjection;
@@ -38,10 +59,11 @@ public static class FluentQueryServiceCollectionExtensions
     /// }
     /// </code>
     /// </example>
-    public static IServiceCollection AddFluentQuery(this IServiceCollection services, FluentQueryOptions? options = null)
+    public static IServiceCollection AddFluentQuery(this IServiceCollection services, FluentQueryOptions options)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return services.AddFluentQuery(_ => options ?? FluentQueryOptions.Default);
+        ArgumentNullException.ThrowIfNull(options);
+        return services.AddFluentQuery(_ => options);
     }
 
     /// <summary>Registra o FluentQuery com opções criadas a partir do contêiner (por exemplo, com um <see cref="TimeProvider"/> registrado).</summary>

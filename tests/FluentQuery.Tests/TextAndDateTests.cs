@@ -40,7 +40,7 @@ public class TextAndDateTests
 
     [Fact]
     public void Like_EscapeAtEnd_Throws()
-        => Assert.Throws<FormatException>(() => LikePattern.Parse(@"abc\", '\\', ignoreCase: false));
+        => Assert.Equal("22025", Assert.Throws<InvalidPatternException>(() => LikePattern.Parse(@"abc\", '\\', ignoreCase: false)).SqlState);
 
     [Fact]
     public void Like_OnQuery_ExcludesNulls()

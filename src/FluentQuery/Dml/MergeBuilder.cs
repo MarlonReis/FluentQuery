@@ -222,7 +222,7 @@ public sealed class MergeBuilder<T, TSource, TKey>
 
     /// <summary>Executa o <c>MERGE</c>: lê o destino e a origem neste momento (instantâneo) e não altera nenhum dos dois.</summary>
     /// <returns>A nova tabela e as linhas inseridas, atualizadas e excluídas.</returns>
-    /// <exception cref="InvalidOperationException">Quando uma linha de destino seria afetada por mais de uma linha de origem.</exception>
+    /// <exception cref="CardinalityViolationException">Quando uma linha de destino seria afetada por mais de uma linha de origem.</exception>
     /// <example>
     /// <code>
     /// var comando = estoque.AsQuery().Merge(entrada, e =&gt; e.Sku, n =&gt; n.Sku).WhenNotMatchedInsert(n =&gt; n);

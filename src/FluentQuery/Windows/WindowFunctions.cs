@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Numerics;
 using FluentQuery.Internal.Windows;
@@ -121,6 +122,7 @@ public static class WindowFunctions
     /// </code>
     /// </example>
     [Pure]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "As duas sobrecargas nascem juntas na 1.0 e só diferem no seletor (TValue ou TValue? de struct), que C# não unifica num genérico; a escolha é feita pelo tipo do seletor, sem ambiguidade (ADR 0012).")]
     public static IWindowFunction<T, TResult> Aggregate<T, TValue, TResult>(Func<T, TValue> value, IAggregator<TValue, TResult> aggregator, WindowFrame? frame = null)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -143,6 +145,7 @@ public static class WindowFunctions
     /// </code>
     /// </example>
     [Pure]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "As duas sobrecargas nascem juntas na 1.0 e só diferem no seletor (TValue ou TValue? de struct), que C# não unifica num genérico; a escolha é feita pelo tipo do seletor, sem ambiguidade (ADR 0012).")]
     public static IWindowFunction<T, TResult> Aggregate<T, TValue, TResult>(Func<T, TValue?> value, IAggregator<TValue, TResult> aggregator, WindowFrame? frame = null)
         where TValue : struct
     {

@@ -22,7 +22,7 @@ public static class StringConditionExtensions
     /// <param name="escape">Caractere de escape opcional (por exemplo, <c>'\\'</c> para buscar <c>%</c> literal).</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
-    /// <exception cref="FormatException">Quando o padrão termina com o caractere de escape.</exception>
+    /// <exception cref="InvalidPatternException">Quando o padrão termina com o caractere de escape.</exception>
     /// <example>
     /// <code>
     /// var comA = q.Where(f =&gt; f.Nome).Like("A%");                          // WHERE Nome LIKE 'A%': Ana
@@ -40,7 +40,7 @@ public static class StringConditionExtensions
     /// <param name="escape">Caractere de escape opcional.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
-    /// <exception cref="FormatException">Quando o padrão termina com o caractere de escape.</exception>
+    /// <exception cref="InvalidPatternException">Quando o padrão termina com o caractere de escape.</exception>
     /// <example>
     /// <code>
     /// var terminaEmA = q.Where(f =&gt; f.Nome).ILike("%A");   // WHERE Nome ILIKE '%A': Ana, Carla
@@ -67,7 +67,7 @@ public static class StringConditionExtensions
     /// <param name="escape">Caractere de escape opcional.</param>
     /// <returns>A consulta com a condição.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="condition"/> ou <paramref name="pattern"/> é nulo.</exception>
-    /// <exception cref="FormatException">Quando o padrão é inválido.</exception>
+    /// <exception cref="InvalidPatternException">Quando o padrão é inválido.</exception>
     [Pure]
     public static Query<T> SimilarTo<T>(this ICondition<T, string?> condition, string pattern, char? escape = null)
     {

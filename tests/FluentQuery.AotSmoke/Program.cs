@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using FluentQuery;
+using FluentQuery.InPlace;
+using FluentQuery.Xml;
+
+// Prova de Native AOT: exercita cada área da biblioteca e compara com o resultado esperado.
+// Sai com código 1 na primeira divergência. Não usa USING/NATURAL JOIN nem As<T>() sem desserializador,
+// que são marcados com RequiresUnreferencedCode (ver docs/aot.md).
+var falhas = new List<string>();
+
+void Confere<TValor>(string nome, TValor obtido, TValor esperado)
+{
+    if (!EqualityComparer<TValor>.Default.Equals(obtido, esperado))
+    {
+        falhas.Add($"{nome}: esperado {esperado}, obtido {obtido}");
+    }
+}
+
+var pessoas = new List<Pessoa>
+{
+    new(1, "Ana", 30, new Departamento("TI"), 5000m),
+    new(2, "Bruno", null, new Departamento("RH"), null),
+    new(3, "Carla", 41, null, 7000m),
+    new(4, "Davi", 25, new Departamento("TI"), 9000m),
+};
+
+var q = pessoas.AsQuery();
+
+// WHERE com caminho null-safe e lógica de três valores.
+Confere("caminho null-safe", q.Where(p => p.Departamento!.Nome).EqualTo("TI").Count(), 2);
+Confere("NOT com NULL", q.Where(p => p.Idade).Not().GreaterThan(28).Count(), 1);
+Confere("OR e AND", q.Where(p => p.Id).EqualTo(1).Or(p => p.Idade).GreaterThan(40).And(p => p.Salario).IsNotNull().Count(), 2);
+Confere("LIKE", q.Where(p => p.Nome).Like("%a").Count(), 2);
+
+// Ordenação com NULLS LAST, paginação e projeção.
+Confere("ORDER BY NULLS LAST", string.Join(",", q.OrderBy(p => p.Idade, NullOrdering.Last).Select(p => p.Nome)), "Davi,Ana,Carla,Bruno");
+Confere("OFFSET/FETCH", q.OrderBy(p => p.Id).Skip(1).Take(2).Select(p => p.Id).Sum(), 5);
+
+// Agregação com GROUP BY.
+var porDepto = q.GroupBy(p => p.Departamento?.Nome).Select(g => $"{g.Key ?? "NULL"}:{g.Count()}").OrderBy(s => s, StringComparer.Ordinal);
+Confere("GROUP BY", string.Join(",", porDepto), "NULL:1,RH:1,TI:2");
+
+// Junção com chave composta anônima: parte nula nunca casa (regra do SQL, lida por reflexão anotada).
+var lotacoes = new[] { new Lotacao("TI", 30), new Lotacao("RH", null) };
+var casados = q.InnerJoin(lotacoes, p => new { Depto = p.Departamento?.Nome, p.Idade }, l => new { l.Depto, l.Idade }, (p, l) => p.Nome).Count();
+Confere("JOIN com chave composta", casados, 1);
+
+// Janela.
+var ranking = q.WithRank(p => p.Salario, descending: true).Select(r => $"{r.Item.Nome}{r.Rank}");
+Confere("RANK", string.Join(",", ranking.OrderBy(s => s, StringComparer.Ordinal)), "Ana4,Bruno1,Carla3,Davi2");
+
+// DML funcional e no lugar.
+var atualizado = q.Update(p => p with { Salario = p.Salario * 2 }, w => w.Where(p => p.Idade).GreaterThan(28));
+Confere("UPDATE", atualizado.Updated.Count, 2);
+var copia = pessoas.ToList();
+Confere("DELETE IN PLACE", copia.DeleteInPlace(w => w.Where(p => p.Salario).IsNull()), 1);
+
+// XML com desserializador próprio (o automático usa reflexão).
+var nota = XmlQuery.FromXml("<nota valor=\"10.5\"/>").As(xml => decimal.Parse(xml.Split('"')[1], CultureInfo.InvariantCulture));
+Confere("XML", nota.Deserialize(), 10.5m);
+
+if (falhas.Count > 0)
+{
+    foreach (var falha in falhas)
+    {
+        Console.Error.WriteLine(falha);
+    }
+
+    return 1;
+}
+
+Console.WriteLine($"FluentQuery AOT smoke: {Environment.ProcessPath} ok");
+return 0;
+
+internal sealed record Departamento(string Nome);
+
+internal sealed record Pessoa(int Id, string Nome, int? Idade, Departamento? Departamento, decimal? Salario);
+
+internal sealed record Lotacao(string? Depto, int? Idade);

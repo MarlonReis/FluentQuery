@@ -129,7 +129,7 @@ public sealed partial class Query<T>
     /// <param name="key">Chave de conflito (textos comparados de forma ordinal).</param>
     /// <returns>A nova tabela, com <see cref="DmlResult{T}.Inserted"/> e <see cref="DmlResult{T}.Updated"/>.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
-    /// <exception cref="InvalidOperationException">Quando duas linhas de entrada têm a mesma chave.</exception>
+    /// <exception cref="CardinalityViolationException">Quando duas linhas de entrada têm a mesma chave.</exception>
     /// <example>
     /// <code>
     /// var r = estoque.AsQuery().Upsert(entrada, i =&gt; i.Sku);   // INSERT ... ON CONFLICT (Sku) DO UPDATE SET Quantidade = EXCLUDED.Quantidade
@@ -153,7 +153,7 @@ public sealed partial class Query<T>
     /// <param name="onConflict">Nova linha a partir de <c>(existente, excluded)</c>.</param>
     /// <returns>A nova tabela.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
-    /// <exception cref="InvalidOperationException">Quando duas linhas de entrada têm a mesma chave.</exception>
+    /// <exception cref="CardinalityViolationException">Quando duas linhas de entrada têm a mesma chave.</exception>
     [Pure]
     public DmlResult<T> Upsert<TKey>(IEnumerable<T> rows, Func<T, TKey> key, Func<T, T, T> onConflict)
     {

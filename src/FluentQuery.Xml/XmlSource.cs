@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.IO;
 using System.Reflection;
@@ -23,24 +24,44 @@ public sealed class XmlSource
     /// <summary>O texto XML.</summary>
     public string Xml { get; }
 
-    /// <summary>Define o tipo do documento e como desserializá-lo.</summary>
+    /// <summary>Define o tipo do documento e o desserializa automaticamente.</summary>
     /// <remarks>
-    /// Ordem de resolução do desserializador: (1) <paramref name="deserializer"/>, quando informado;
-    /// (2) método estático público <c>T Deserialize(string)</c> do próprio tipo <typeparamref name="T"/>;
-    /// (3) <see cref="XmlSerializer"/>, com DTD proibido e sem resolução de entidades externas (anti-XXE).
+    /// Ordem de resolução: (1) método estático público <c>T Deserialize(string)</c> do próprio tipo
+    /// <typeparamref name="T"/>; (2) <see cref="XmlSerializer"/>, com DTD proibido e sem resolução de entidades
+    /// externas (anti-XXE). O <see cref="XmlSerializer"/> usa reflexão: com trimming ou Native AOT, prefira a
+    /// sobrecarga <see cref="As{T}(Func{string, T})"/> com um desserializador próprio.
     /// </remarks>
     /// <typeparam name="T">Tipo do documento.</typeparam>
-    /// <param name="deserializer">Desserializador opcional.</param>
     /// <returns>Documento tipado.</returns>
     /// <example>
     /// <code>
     /// using FluentQuery.Xml;
     ///
-    /// var padrao = XmlQuery.FromXml(notaXml).As&lt;Nota&gt;();                                                  // XmlSerializer seguro (sem DTD)
+    /// var padrao = XmlQuery.FromXml(notaXml).As&lt;Nota&gt;();   // XmlSerializer seguro (sem DTD)
+    /// </code>
+    /// </example>
+    [Pure]
+    [RequiresUnreferencedCode(XmlDeserializers.TrimmingMessage)]
+    [RequiresDynamicCode(XmlDeserializers.TrimmingMessage)]
+    public XmlDocumentSource<T> As<[DynamicallyAccessedMembers(XmlDeserializers.DocumentMembers)] T>()
+        => new(Xml, XmlDeserializers.Resolve<T>());
+
+    /// <summary>Define o tipo do documento e o desserializador. Compatível com trimming e Native AOT.</summary>
+    /// <typeparam name="T">Tipo do documento.</typeparam>
+    /// <param name="deserializer">Converte o texto XML no documento.</param>
+    /// <returns>Documento tipado.</returns>
+    /// <exception cref="ArgumentNullException">Quando <paramref name="deserializer"/> é nulo.</exception>
+    /// <example>
+    /// <code>
+    /// using FluentQuery.Xml;
+    ///
     /// var proprio = XmlQuery.FromXml(notaXml).As(xml =&gt; new Nota { Numero = "manual", Valor = xml.Length });   // desserializador próprio
     /// </code>
     /// </example>
     [Pure]
-    public XmlDocumentSource<T> As<T>(Func<string, T>? deserializer = null)
-        => new(Xml, deserializer ?? XmlDeserializers.Resolve<T>());
+    public XmlDocumentSource<T> As<T>(Func<string, T> deserializer)
+    {
+        ArgumentNullException.ThrowIfNull(deserializer);
+        return new(Xml, deserializer);
+    }
 }

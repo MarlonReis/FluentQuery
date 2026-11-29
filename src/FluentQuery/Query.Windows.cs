@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Linq.Expressions;
 using System.Numerics;
@@ -84,6 +85,7 @@ public sealed partial class Query<T>
     /// <returns>Consulta de pares (linha, valor), na ordem original.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento obrigatório é nulo.</exception>
     [Pure]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "As duas sobrecargas nascem juntas na 1.0 e só diferem no seletor (TValue ou TValue? de struct), que C# não unifica num genérico; a escolha é feita pelo tipo do seletor, sem ambiguidade (ADR 0012).")]
     public Query<(T Item, TResult Value)> WithAggregate<TValue, TResult, TOrder>(
         Func<T, TValue> value, IAggregator<TValue, TResult> aggregator, Expression<Func<T, TOrder>> orderBy, WindowFrame? frame = null,
         Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)
@@ -108,6 +110,7 @@ public sealed partial class Query<T>
     /// </code>
     /// </example>
     [Pure]
+    [SuppressMessage("ApiDesign", "RS0026:Do not add multiple public overloads with optional parameters", Justification = "As duas sobrecargas nascem juntas na 1.0 e só diferem no seletor (TValue ou TValue? de struct), que C# não unifica num genérico; a escolha é feita pelo tipo do seletor, sem ambiguidade (ADR 0012).")]
     public Query<(T Item, TResult Value)> WithAggregate<TValue, TResult, TOrder>(
         Func<T, TValue?> value, IAggregator<TValue, TResult> aggregator, Expression<Func<T, TOrder>> orderBy, WindowFrame? frame = null,
         Func<T, object?>? partitionBy = null, bool descending = false, NullOrdering nulls = NullOrdering.Default)

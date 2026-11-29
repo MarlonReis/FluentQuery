@@ -23,7 +23,7 @@ dotnet add package FluentQuery.Xml                               # opcional: con
 dotnet add package FluentQuery.Extensions.DependencyInjection    # opcional: services.AddFluentQuery()
 ```
 
-Alvo: .NET 8 ou superior.
+Alvos: .NET 8, 9 e 10. Compatível com trimming e Native AOT ([detalhes](docs/aot.md)).
 
 ## Por que usar
 
@@ -68,6 +68,7 @@ mesmo modelo. Para alterar a própria lista, use `FluentQuery.InPlace` (`UpdateI
 | [Cookbook](docs/cookbook.md) | Receitas: top N por grupo, paginação estável, subtotais, PIVOT, organograma, sincronização |
 | [Semântica de NULL](docs/semantica-null.md) | Tabela de cada operador com `NULL`, conferida contra o SQLite |
 | [Cobertura SQL](docs/cobertura-sql.md) | Mapa de cada recurso SQL para a API |
+| [Trimming e Native AOT](docs/aot.md) | O que funciona sem configuração e o que exige atenção |
 | [Estudo](docs/estudo/README.md) | Como a biblioteca funciona por dentro |
 | [SOLID](docs/SOLID.md) | Princípios de design e os testes que os verificam |
 | [ADRs](docs/adr/) | Decisões de arquitetura |
@@ -89,9 +90,13 @@ dotnet test
 | `FluentQuery.ArchitectureTests` | Regras SOLID e de dependência |
 | `FluentQuery.DocTests` | Todos os exemplos dos XML docs e dos blocos `csharp` em Markdown compilam e rodam |
 | `FluentQuery.Analyzers.Tests` | Diagnósticos e correções FQ0001–FQ0003 |
+| `FluentQuery.AotSmoke` | Binário Native AOT que exercita a API (no CI) |
+
+Benchmarks contra LINQ: `dotnet run -c Release -f net8.0 --project benchmarks/FluentQuery.Benchmarks -- --budget`.
+Testes de mutação: `dotnet tool restore && dotnet stryker --config-file stryker-config.json`.
 
 Nos arquivos Markdown, blocos `csharp` são compilados pelos doc-tests; use `cs` para trechos ilustrativos.
 
-## Licença
+## Segurança e licença
 
-MIT.
+Vulnerabilidades: veja [SECURITY.md](SECURITY.md). Licença: [MIT](LICENSE).

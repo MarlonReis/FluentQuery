@@ -1,0 +1,27 @@
+# Testes de mutação (Stryker.NET): semanal e sob demanda, porque levam vários minutos. Meta: 80% (ADR 0012).
+name: mutation
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet tool restore
+      - run: dotnet stryker --config-file stryker-config.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stryker
+          path: StrykerOutput/**/reports/*

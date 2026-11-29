@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Analisadores e correções de código do FluentQuery. Vão dentro do pacote FluentQuery (analyzers/dotnet/cs). -->
   <PropertyGroup>
+    <TargetFrameworks></TargetFrameworks>
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>FluentQuery.Analyzers</RootNamespace>
     <IsPackable>false</IsPackable>

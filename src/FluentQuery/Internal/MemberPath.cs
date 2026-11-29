@@ -35,9 +35,6 @@ namespace FluentQuery.Internal;
 /// </remarks>
 internal static class MemberPath
 {
-    private static readonly MethodInfo SomeMethodDefinition =
-        typeof(MemberPath).GetMethod(nameof(Wrap), BindingFlags.NonPublic | BindingFlags.Static)!;
-
     public static Func<T, Maybe<TProp>> Compile<T, TProp>(Expression<Func<T, TProp>> selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
@@ -48,7 +45,7 @@ internal static class MemberPath
 
         var statements = new List<Expression>(rewriter.Statements)
         {
-            Expression.Label(returnTarget, Expression.Call(SomeMethodDefinition.MakeGenericMethod(typeof(TProp)), body)),
+            Expression.Label(returnTarget, Expression.Call(new Func<TProp, Maybe<TProp>>(Wrap).Method, body)),
         };
 
         var block = Expression.Block(typeof(Maybe<TProp>), rewriter.Variables, statements);

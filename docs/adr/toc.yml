@@ -20,3 +20,5 @@
   href: 0010-dml-funcional-e-pacote-inplace.md
 - name: "ADR 0011: documentação verificada, `[Pure]`, analisadores no pacote e correção de `IS TRUE`"
   href: 0011-documentacao-doc-tests-e-analisadores.md
+- name: "ADR 0012: empacotamento, AOT, exceções com SQLSTATE, benchmarks e CI"
+  href: 0012-empacotamento-aot-excecoes-e-ci.md

@@ -113,5 +113,5 @@ A tabela é o resultado da consulta; a origem nunca muda e cada comando devolve 
 | `MERGE INTO t USING s ON ... WHEN ...` | `Merge(s, t => t.K, s => s.K).When...().Execute()` | não (SQLite não tem `MERGE`) |
 | `RETURNING *`, `OLD`/`NEW` | `DmlResult.Inserted`, `Updated` (`RowChange.Old/New`), `Deleted` | n/a |
 
-Divergência documentada: duas linhas de entrada com a mesma chave em `Upsert` lançam `InvalidOperationException`
+Divergência documentada: duas linhas de entrada com a mesma chave em `Upsert` lançam `CardinalityViolationException` (SQLSTATE 21000, derivada de `InvalidOperationException`)
 (como no PostgreSQL); o SQLite as aplica em sequência.

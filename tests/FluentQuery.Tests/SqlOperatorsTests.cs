@@ -33,9 +33,9 @@ public class SqlOperatorsTests
     public void SimilarTo_RejectsInvalidPatterns_AndDescribesItself()
     {
         var q = new[] { "a" }.AsQuery();
-        Assert.Throws<FormatException>(() => q.Where(s => s).SimilarTo("(a"));
-        Assert.Throws<FormatException>(() => q.Where(s => s).SimilarTo("[a"));
-        Assert.Throws<FormatException>(() => q.Where(s => s).SimilarTo("a!", '!'));
+        Assert.Equal("2201B", Assert.Throws<InvalidPatternException>(() => q.Where(s => s).SimilarTo("(a")).SqlState);
+        Assert.Equal("2201B", Assert.Throws<InvalidPatternException>(() => q.Where(s => s).SimilarTo("[a")).SqlState);
+        Assert.Equal("22025", Assert.Throws<InvalidPatternException>(() => q.Where(s => s).SimilarTo("a!", '!')).SqlState);
         Assert.Throws<ArgumentNullException>(() => q.Where(s => s).SimilarTo(null!));
         Assert.Contains("SIMILAR TO 'a|b' ESCAPE '!'", q.Where(s => s).SimilarTo("a|b", '!').ToString(), StringComparison.Ordinal);
         Assert.Equal(["a"], q.Where(s => s).SimilarTo(@"[\a]").ToArray());

@@ -42,8 +42,9 @@ internal sealed class LikePattern
     private static Token Escaped(string pattern, int index, char escape)
         => index < pattern.Length
             ? new Token(TokenKind.Literal, pattern[index])
-            : throw new FormatException(
-                $"Padrão LIKE inválido: o caractere de escape '{escape}' está no fim do padrão. Escape um caractere ('{escape}%', '{escape}_' ou '{escape}{escape}').");
+            : throw new InvalidPatternException(
+                $"Padrão LIKE inválido: o caractere de escape '{escape}' está no fim do padrão. Escape um caractere ('{escape}%', '{escape}_' ou '{escape}{escape}').",
+                InvalidPatternException.InvalidEscapeSequence);
 
     private static Token Unescaped(char c) => c switch
     {

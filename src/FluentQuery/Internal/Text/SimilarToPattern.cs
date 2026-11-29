@@ -32,7 +32,7 @@ internal static class SimilarToPattern
         }
         catch (ArgumentException e)
         {
-            throw new FormatException($"Padrão SIMILAR TO inválido: '{pattern}'. {e.Message}", e);
+            throw new InvalidPatternException($"Padrão SIMILAR TO inválido: '{pattern}'. {e.Message}", e);
         }
     }
 
@@ -62,7 +62,7 @@ internal static class SimilarToPattern
 
         if (inBracket)
         {
-            throw new FormatException($"Padrão SIMILAR TO inválido: '[' sem ']' correspondente em '{pattern}'.");
+            throw new InvalidPatternException($"Padrão SIMILAR TO inválido: '[' sem ']' correspondente em '{pattern}'.");
         }
 
         return regex.ToString();
@@ -71,7 +71,7 @@ internal static class SimilarToPattern
     private static char EscapedChar(string pattern, int index, char escape)
         => index < pattern.Length
             ? pattern[index]
-            : throw new FormatException($"Padrão SIMILAR TO inválido: o caractere de escape '{escape}' está no fim do padrão.");
+            : throw new InvalidPatternException($"Padrão SIMILAR TO inválido: o caractere de escape '{escape}' está no fim do padrão.", InvalidPatternException.InvalidEscapeSequence);
 
     private static string Outside(char c) => c switch
     {

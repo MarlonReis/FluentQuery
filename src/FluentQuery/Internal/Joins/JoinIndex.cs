@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace FluentQuery.Internal.Joins;
@@ -10,7 +11,7 @@ namespace FluentQuery.Internal.Joins;
 /// </summary>
 /// <typeparam name="TItem">Tipo das linhas indexadas.</typeparam>
 /// <typeparam name="TKey">Tipo da chave.</typeparam>
-internal sealed class JoinIndex<TItem, TKey>
+internal sealed class JoinIndex<TItem, [DynamicallyAccessedMembers(JoinKey.KeyMembers)] TKey>
 {
     private readonly List<TItem> _items;
     private readonly ILookup<TKey, (TItem Item, int Index)> _lookup;

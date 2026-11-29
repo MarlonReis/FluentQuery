@@ -36,6 +36,8 @@ public class DependencyInjectionTests
     {
         Assert.Throws<ArgumentNullException>(() => FluentQueryServiceCollectionExtensions.AddFluentQuery(null!));
         Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddFluentQuery((Func<IServiceProvider, FluentQueryOptions>)null!));
+        Assert.Throws<ArgumentNullException>(() => new ServiceCollection().AddFluentQuery((FluentQueryOptions)null!));
+        Assert.Throws<ArgumentNullException>(() => FluentQueryServiceCollectionExtensions.AddFluentQuery(null!, new FluentQueryOptions()));
         Assert.Throws<ArgumentNullException>(() => new QueryFactory(null!));
     }
 }

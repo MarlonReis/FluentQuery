@@ -36,7 +36,7 @@ public static partial class Query
     /// <returns>A consulta recursiva.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="anchor"/> ou <paramref name="step"/> é nulo.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="maxRecursion"/> é negativo.</exception>
-    /// <exception cref="InvalidOperationException">Na execução, quando o limite de iterações é ultrapassado.</exception>
+    /// <exception cref="RecursionLimitExceededException">Na execução, quando o limite de iterações é ultrapassado.</exception>
     [Pure]
     public static Query<T> WithRecursive<T>(
         IEnumerable<T> anchor, Func<Query<T>, IEnumerable<T>> step, int maxRecursion = DefaultMaxRecursion, FluentQueryOptions? options = null)
@@ -55,7 +55,7 @@ public static partial class Query
     /// <returns>A consulta recursiva, sem duplicados.</returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="anchor"/> ou <paramref name="step"/> é nulo.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Quando <paramref name="maxRecursion"/> é negativo.</exception>
-    /// <exception cref="InvalidOperationException">Na execução, quando o limite de iterações é ultrapassado.</exception>
+    /// <exception cref="RecursionLimitExceededException">Na execução, quando o limite de iterações é ultrapassado.</exception>
     /// <example>
     /// <code>
     /// // Cadeia de gestores a partir do funcionário 5, sem repetir ninguém (UNION em vez de UNION ALL):
@@ -95,7 +95,7 @@ public static partial class Query
         {
             if (iteration == maxRecursion)
             {
-                throw new InvalidOperationException(
+                throw new RecursionLimitExceededException(
                     $"WITH RECURSIVE passou de {maxRecursion} iterações. Verifique se os dados têm ciclos (use WithRecursiveDistinct) ou aumente maxRecursion.");
             }
 
