@@ -12,7 +12,7 @@ namespace FluentQuery.ParityTests;
 /// </summary>
 public sealed class WhereParityTests(SqliteFixture fixture) : IClassFixture<SqliteFixture>
 {
-    private static readonly Dictionary<string, Func<Query<Row>, Query<Row>>> Cases = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, Func<Query<Row>, Query<Row>>> Cases = new(StringComparer.Ordinal)
     {
         ["A = 1"] = q => q.Where(r => r.A).EqualTo(1),
         ["(A > 1) IS TRUE"] = q => q.Where(r => r.A == null ? (bool?)null : r.A > 1).IsTrue(),

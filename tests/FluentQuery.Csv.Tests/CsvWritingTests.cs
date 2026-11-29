@@ -95,7 +95,7 @@ public class CsvWritingTests
         var csv = new[] { new Medida("it's", 1, null), new Medida("#não é comentário", 2, null) }.ToCsv(Mapa, opcoes);
 
         Assert.Equal("'it''s'\t1\t\n'#não é comentário'\t2\t\n", csv);
-        Assert.Equal(["it's", "#não é comentário"], CsvQuery.FromCsv(csv, opcoes).AsRows().Select(r => r[0]));
+        Assert.Equal(new[] { "it's", "#não é comentário" }, CsvQuery.FromCsv(csv, opcoes).AsRows().Select(r => r[0]));
     }
 
     [Fact]

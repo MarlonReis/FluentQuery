@@ -31,7 +31,7 @@ if (args.Contains("--short"))
 // Antes de medir: cada par precisa devolver o mesmo resultado, senão a comparação não vale.
 var conferencia = new Consultas { N = 10_000 };
 conferencia.Setup();
-var pares = new (string Nome, int Linq, int FluentQuery)[]
+var pares = new (string Nome, int Base, int FluentQuery)[]
 {
     ("Where", conferencia.WhereLinq(), conferencia.WhereFluentQuery()),
     ("AndOr", conferencia.AndOrLinq(), conferencia.AndOrFluentQuery()),
@@ -40,19 +40,21 @@ var pares = new (string Nome, int Linq, int FluentQuery)[]
     ("GroupBy", conferencia.GroupByLinq(), conferencia.GroupByFluentQuery()),
     ("RowNumber", conferencia.RowNumberLinq(), conferencia.RowNumberFluentQuery()),
 };
-foreach (var (nome, linq, fluent) in pares.Where(p => p.Linq != p.FluentQuery))
+var formatos = new Formatos { N = 10_000 };
+formatos.Setup();
+foreach (var (nome, linhaDeBase, fluent) in pares.Concat(formatos.Pares()).Where(p => p.Base != p.FluentQuery))
 {
-    Console.Error.WriteLine($"{nome}: LINQ = {linq}, FluentQuery = {fluent}");
+    Console.Error.WriteLine($"{nome}: linha de base = {linhaDeBase}, FluentQuery = {fluent}");
     return 2;
 }
 
-var summary = BenchmarkRunner.Run<Consultas>(config);
-return Orcamento.Verificar(summary, Path.Combine(AppContext.BaseDirectory, "budget.json"));
+var summaries = BenchmarkRunner.Run([typeof(Consultas), typeof(Formatos)], config);
+return Orcamento.Verificar(summaries, Path.Combine(AppContext.BaseDirectory, "budget.json"));
 
-/// <summary>Compara a razão FluentQuery/LINQ de cada categoria com o orçamento em <c>budget.json</c>.</summary>
+/// <summary>Compara a razão FluentQuery/linha de base de cada categoria com o orçamento em <c>budget.json</c>.</summary>
 internal static class Orcamento
 {
-    public static int Verificar(Summary summary, string arquivo)
+    public static int Verificar(Summary[] summaries, string arquivo)
     {
         var limites = JsonSerializer.Deserialize<Dictionary<string, double>>(File.ReadAllText(arquivo))
             ?? throw new InvalidDataException("budget.json vazio.");
@@ -60,7 +62,7 @@ internal static class Orcamento
 
         foreach (var (categoria, limite) in limites)
         {
-            var razao = Razao(summary, categoria);
+            var razao = Razao(summaries, categoria);
             var ok = razao is { } r && r <= limite;
             falhas += ok ? 0 : 1;
             Console.WriteLine(string.Format(
@@ -75,9 +77,9 @@ internal static class Orcamento
         return falhas == 0 ? 0 : 1;
     }
 
-    private static double? Razao(Summary summary, string categoria)
+    private static double? Razao(Summary[] summaries, string categoria)
     {
-        double? Media(bool baseline) => summary.Reports
+        double? Media(bool baseline) => summaries.SelectMany(s => s.Reports)
             .Where(r => r.BenchmarkCase.Descriptor.Categories.Contains(categoria) && r.BenchmarkCase.Descriptor.Baseline == baseline)
             .Select(r => r.ResultStatistics?.Mean)
             .FirstOrDefault();

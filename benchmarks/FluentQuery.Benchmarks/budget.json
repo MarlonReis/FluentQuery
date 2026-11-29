@@ -4,5 +4,9 @@
   "OrderByTake": 2.5,
   "Join": 4.0,
   "GroupBy": 1.5,
-  "RowNumber": 3.0
+  "RowNumber": 3.0,
+  "JsonArray": 2.0,
+  "JsonLines": 3.0,
+  "CsvTyped": 2.0,
+  "CsvFields": 1.5
 }

@@ -3,7 +3,7 @@
 Este guia apresenta a biblioteca do zero, na ordem em que um `SELECT` é escrito. Todos os blocos `csharp`
 deste arquivo são compilados e executados pelos doc-tests (`tests/FluentQuery.DocTests`) sobre um conjunto de
 dados de exemplo: `funcionarios` (lista de `Funcionario`), `q` (a consulta sobre ela), `vendas`, `estoque`,
-`entrada`, `pedidos`, `lotacoes` e `departamentos`. Blocos marcados como `cs` são trechos ilustrativos e não são
+`entrada`, `pedidos`, `lotacoes`, `departamentos`, `lojasJson`, `lojasNdjson` e `vendasCsv`. Blocos marcados como `cs` são trechos ilustrativos e não são
 compilados.
 
 ## 1. Instalação
@@ -12,6 +12,8 @@ compilados.
 dotnet add package FluentQuery
 dotnet add package FluentQuery.InPlace                                  # opcional: DML que altera a própria lista
 dotnet add package FluentQuery.Xml                                      # opcional: consultas sobre documentos XML
+dotnet add package FluentQuery.Json                                     # opcional: FROM sobre JSON e JSON Lines
+dotnet add package FluentQuery.Csv                                      # opcional: FROM sobre CSV e ToCsv
 dotnet add package FluentQuery.Extensions.DependencyInjection           # opcional: AddFluentQuery()
 ```
 
@@ -231,3 +233,61 @@ public sealed class ProdutoDasIdades : IAggregator<int, long>
 ```
 
 Receitas prontas estão no [cookbook](cookbook.md); o funcionamento interno, em [estudo/](estudo/README.md).
+
+## 14. Fontes de dados: JSON e CSV
+
+Os pacotes `FluentQuery.Json` e `FluentQuery.Csv` transformam um documento em `Query<T>`; depois disso vale tudo
+o que este guia mostrou. A leitura é em streaming (um item ou registro por vez) e só acontece quando a consulta é
+enumerada. O núcleo não conhece nenhum dos dois formatos (ADR 0013).
+
+### JSON
+
+```csharp
+using FluentQuery.Json;
+
+// FROM array num caminho do documento, com o contexto do gerador de código do System.Text.Json (AOT).
+var recife = JsonQuery.FromJson(lojasJson)
+    .As(ContextoJson.Default.Loja)
+    .FromArray("$.dados.itens")
+    .Where(l => l.Cidade).EqualTo("Recife")
+    .OrderByDescending(l => l.Faturamento)
+    .ToList();
+
+// JSON Lines: um objeto por linha.
+var total = JsonQuery.FromJsonLines(lojasNdjson).As(ContextoJson.Default.Loja).Sum(l => l.Faturamento);
+```
+
+`As(JsonTypeInfo<T>)` é o caminho recomendado; `As(JsonItemParser<T>)` e `AsDeserializable<T>()`
+(`IJsonDeserializable<T>`) também dispensam reflexão. `As<T>()` usa reflexão e é marcado para trimming e AOT.
+Os limites de `JsonSourceOptions` (`MaxDepth`, `MaxBytes`, `MaxItems`) protegem contra documentos hostis; um item
+inválido lança `JsonDeserializationException` com caminho, linha e posição.
+
+### CSV
+
+```csharp
+using FluentQuery.Csv;
+
+// Registro a registro, sem reflexão: o campo vazio sem aspas vira NULL.
+var porLoja = CsvQuery.FromCsv(vendasCsv)
+    .As(r => (Loja: r["loja"]!, Valor: r.Get<decimal>("valor"), Desconto: r.Get<decimal?>("desconto")))
+    .Where(v => v.Desconto).IsNull()
+    .GroupBy(v => v.Loja)
+    .Select(g => (Loja: g.Key, Total: g.Sum(v => v.Valor)))
+    .ToList();
+
+// Por mapa declarado uma vez: o mesmo CsvMap lê e escreve.
+var mapa = CsvMap.For<VendaLida>(m => m
+    .Column("loja", v => v.Loja)
+    .Column("valor", v => v.Valor)
+    .Reads(r => new VendaLida(r["loja"]!, r.Get<decimal>("valor"))));
+var vendas = CsvQuery.FromCsv(vendasCsv).As(mapa).ToList();
+var csv = vendas.ToCsv(mapa);
+
+public sealed record VendaLida(string Loja, decimal Valor);
+```
+
+Também há `AsRows()` (dicionário por linha), `AsRecord<T>()` (`ICsvRecord<T>`) e `As<T>()`, que liga colunas ao
+construtor e às propriedades e continua compatível com AOT. `CsvOptions.PtBr` usa `;` e vírgula decimal. Linhas
+inválidas lançam `CsvFormatException`, ou são puladas e contadas em `CsvReport` com
+`OnInvalidRow = CsvInvalidRowHandling.Skip`. `ToCsv` protege contra injeção de fórmulas (`=`, `+`, `-`, `@`) por
+padrão.

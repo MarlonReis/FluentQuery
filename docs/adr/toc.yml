@@ -32,3 +32,5 @@
   href: 0016-mapeamento-de-csv.md
 - name: "ADR 0017: ToCsv com proteção contra injeção de fórmulas"
   href: 0017-escrita-de-csv.md
+- name: "ADR 0018: integração de JSON e CSV (paridade, benchmarks e mutação)"
+  href: 0018-integracao-json-e-csv.md

@@ -1,9 +1,10 @@
 # Trimming e Native AOT
 
-Os quatro pacotes são marcados com `IsAotCompatible` e `IsTrimmable`, e o build falha com qualquer aviso de
+Todos os pacotes são marcados com `IsAotCompatible` e `IsTrimmable`, e o build falha com qualquer aviso de
 trimming ou AOT (`IL2xxx`/`IL3xxx`). O projeto `tests/FluentQuery.AotSmoke` é publicado com `PublishAot=true` e
 executado no CI em Linux, Windows e macOS; ele exercita `WHERE` com caminhos null-safe, ordenação, paginação,
-`GROUP BY`, junção com chave composta, janelas, DML e XML.
+`GROUP BY`, junção com chave composta, janelas, DML, XML, JSON (contexto gerado e `IJsonDeserializable<T>`) e CSV
+(`As<T>()` por reflexão anotada, `CsvMap<T>` e `ToCsv`).
 
 ## O que funciona sem nenhuma configuração
 
@@ -17,9 +18,18 @@ mesmo; a execução é mais lenta que com JIT. Para consultas em laço apertado,
 | --- | --- | --- |
 | `InnerJoinUsing`, `LeftJoinUsing`, `NaturalJoin` | descobrem as colunas pelo nome, por reflexão | `InnerJoin`/`LeftJoin` com seletores de chave |
 | `XmlSource.As<T>()` | usa o método `Deserialize` do tipo ou o `XmlSerializer`, ambos por reflexão | `XmlSource.As<T>(Func<string, T>)` com um desserializador próprio |
+| `JsonSource.As<T>()`, `JsonLinesSource.As<T>()` | usam o `JsonSerializer` com metadados por reflexão | `As(ContextoGerado.Default.T)` (`JsonTypeInfo<T>`), `As(JsonItemParser<T>)` ou `AsDeserializable<T>()` |
 
 Esses métodos são marcados com `[RequiresUnreferencedCode]` (e `[RequiresDynamicCode]`, no caso do XML): o
 compilador avisa no seu projeto se você os usar com trimming ou AOT ativos.
+
+## CSV por reflexão sem aviso
+
+`CsvSource.As<T>()` lê construtores e propriedades por reflexão, mas o parâmetro `T` é anotado com
+`[DynamicallyAccessedMembers(PublicConstructors | PublicProperties)]`: o trimmer preserva exatamente esses membros
+e o método não gera aviso. O projeto `AotSmoke` o executa publicado com Native AOT. Os tipos de coluna aceitos são
+os primitivos, `string`, `decimal`, datas, `Guid`, enums e os seus anuláveis; outro tipo lança
+`NotSupportedException` ao ligar o cabeçalho, antes da primeira linha.
 
 ## Chaves compostas anônimas
 

@@ -43,8 +43,9 @@ var mesmoTotal = baseQ.Count() == b.Count();        // true
 | Funções de janela | `IWindowFunction<T, TResult>` | `ROW_NUMBER`, `RANK`, `LAG`, agregados com frame... |
 | Operadores de valor | `IValueOperator<TProp>` | `Case`... |
 
-Os pacotes opcionais (`FluentQuery.InPlace`, `FluentQuery.Xml`, `FluentQuery.Extensions.DependencyInjection`)
-dependem só do núcleo, e o núcleo depende só da BCL.
+Os pacotes opcionais (`FluentQuery.InPlace`, `FluentQuery.Xml`, `FluentQuery.Json`, `FluentQuery.Csv`,
+`FluentQuery.Extensions.DependencyInjection`) dependem só do núcleo, e o núcleo depende só da BCL. O mapa dos
+pacotes e das fontes de dados está em [arquitetura.md](../arquitetura.md).
 
 ## SOLID verificado por teste
 

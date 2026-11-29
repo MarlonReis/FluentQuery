@@ -25,7 +25,7 @@
     "content": [
       { "files": [ "api/**.yml", "api/index.md" ] },
       {
-        "files": [ "index.md", "toc.yml", "guia.md", "cookbook.md", "semantica-null.md", "cobertura-sql.md", "aot.md", "relatorio-final.md", "SOLID.md", "estudo/**.md", "adr/**.md" ]
+        "files": [ "index.md", "toc.yml", "guia.md", "cookbook.md", "semantica-null.md", "cobertura-sql.md", "aot.md", "arquitetura.md", "relatorio-final.md", "SOLID.md", "estudo/**.md", "adr/**.md" ]
       }
     ],
     "output": "_site",

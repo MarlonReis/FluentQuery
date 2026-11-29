@@ -10,6 +10,8 @@
   href: cobertura-sql.md
 - name: Trimming e Native AOT
   href: aot.md
+- name: Arquitetura
+  href: arquitetura.md
 - name: Estudo
   items:
     - name: Índice

@@ -142,3 +142,54 @@ var veteranos = Query.From(funcionarios, opcoes)
     .And(f => f.Admissao).LessThan(new DateTime(2019, 1, 1))
     .ToList();
 ```
+
+## Importar uma planilha do Excel brasileiro
+
+O Excel em pt-BR grava `;` como separador e vírgula decimal (o mesmo que `CsvOptions.PtBr`). Com `Skip`, as linhas ruins não interrompem a carga e
+ficam no relatório, com linha e coluna.
+
+```csharp
+using System.Globalization;
+using FluentQuery.Csv;
+
+var planilha = "loja;valor\nCentro;1.234,50\nNorte;abc\nPraia;10\n";
+var relatorio = new CsvReport();
+var opcoes = new CsvOptions
+{
+    Delimiter = ';',
+    Culture = CultureInfo.GetCultureInfo("pt-BR"),
+    OnInvalidRow = CsvInvalidRowHandling.Skip,
+    Report = relatorio,
+};
+
+// SELECT loja, valor FROM planilha WHERE valor > 100
+var grandes = CsvQuery.FromCsv(planilha, opcoes)
+    .As(r => (Loja: r["loja"]!, Valor: r.Get<decimal>("valor")))
+    .Where(v => v.Valor).GreaterThan(100m)
+    .ToList();
+var linhasRuins = relatorio.Errors.Select(e => e.LineNumber).ToList();   // [3]
+```
+
+## Cruzar a resposta de uma API com dados em memória
+
+```csharp
+using FluentQuery.Json;
+
+// SELECT l.nome, v.total FROM json_each(@json, '$.dados.itens') l
+// LEFT JOIN (SELECT loja, SUM(valor) AS total FROM vendas GROUP BY loja) v ON v.loja = l.nome
+var totais = vendas.AsQuery().GroupBy(v => v.Loja).Select(g => (Loja: g.Key, Total: g.Sum(v => v.Valor))).ToList();
+var painel = JsonQuery.FromJson(lojasJson)
+    .As(ContextoJson.Default.Loja)
+    .FromArray("$.dados.itens")
+    .LeftJoin(totais, l => l.Nome, t => t.Loja, (l, t) => (l.Nome, Total: t.Select(x => x.Total).GetValueOrDefault()))
+    .ToList();
+```
+
+## Exportar um relatório para CSV sem injeção de fórmulas
+
+```csharp
+using FluentQuery.Csv;
+
+var mapa = CsvMap.For<Item>(m => m.Column("sku", i => i.Sku).Column("quantidade", i => i.Quantidade));
+var texto = new[] { new Item("=HYPERLINK(\"http://x\")", 1) }.ToCsv(mapa);   // a célula vira '=HYPERLINK(...)
+```

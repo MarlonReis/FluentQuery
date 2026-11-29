@@ -97,6 +97,25 @@ Modificadores: `.Filter(v => ...)` e `q.Aggregate(col, agg, w => w.Where(...))` 
 | `TABLESAMPLE BERNOULLI ... REPEATABLE` | `Sample(percentual, semente)` |
 | `CASE WHEN` | `Case.When(...)` |
 
+## Fontes de dados (ADR 0013 a 0018)
+
+O `FROM` de uma consulta pode ser um documento. Depois da fonte, a consulta é uma `Query<T>` comum e todo o resto
+desta página vale sem mudança.
+
+| SQL | FluentQuery | Paridade SQLite |
+|---|---|---|
+| `FROM json_each(@json, '$.dados.itens')` | `JsonQuery.FromJson(json).As(ctx.T).FromArray("$.dados.itens")` | sim (todos os `WHERE` da bateria) |
+| `FROM json_each(@json)` | `JsonQuery.FromJson(json).As(ctx.T).FromArray()` | sim |
+| `SELECT @json` (um objeto) | `JsonQuery.FromJson(json).As(ctx.T).FromItem()` ou `.Deserialize()` | n/a |
+| `FROM` JSON Lines | `JsonQuery.FromJsonLines(texto).As(ctx.T)` | n/a |
+| `.import --csv` + `FROM t` | `CsvQuery.FromCsv(csv).As<T>()`, `.As(CsvMap<T>)`, `.As(r => ...)`, `.AsRows()` | sim (todos os `WHERE` da bateria) |
+| campo vazio sem aspas como `NULL` | `CsvOptions.EmptyAsNull` (padrão); `""` com aspas é o texto vazio | sim |
+| `COPY t TO ... (FORMAT csv, HEADER)` | `linhas.ToCsv(CsvMap<T>)` | n/a |
+
+Divergência documentada: o `.import` do SQLite carrega tudo como texto e deixa a afinidade da coluna converter; o
+FluentQuery converte cada campo no tipo de destino com a cultura de `CsvOptions` e rejeita o que não converte
+(`CsvFormatException`, SQLSTATE 22P04).
+
 ## DML (ADR 0010)
 
 A tabela é o resultado da consulta; a origem nunca muda e cada comando devolve um `DmlResult<T>` (nova tabela e

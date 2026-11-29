@@ -20,6 +20,8 @@ var resultado = funcionarios.AsQuery()
 dotnet add package FluentQuery                                   # núcleo, já com os analisadores FQ0001–FQ0003
 dotnet add package FluentQuery.InPlace                           # opcional: DML que altera a própria lista
 dotnet add package FluentQuery.Xml                               # opcional: consultas sobre documentos XML
+dotnet add package FluentQuery.Json                              # opcional: FROM sobre JSON e JSON Lines
+dotnet add package FluentQuery.Csv                               # opcional: FROM sobre CSV e ToCsv
 dotnet add package FluentQuery.Extensions.DependencyInjection    # opcional: services.AddFluentQuery()
 ```
 
@@ -57,6 +59,17 @@ var novaTabela = r.Rows;
 var antesDepois = r.Updated;    // pares OLD/NEW, como RETURNING
 ```
 
+```csharp
+using FluentQuery.Csv;
+using FluentQuery.Json;
+
+// FROM sobre um documento: JSON em streaming e CSV RFC 4180, ambos compatíveis com Native AOT
+var recife = JsonQuery.FromJson(lojasJson).As(ContextoJson.Default.Loja).FromArray("$.dados.itens")
+    .Where(l => l.Cidade).EqualTo("Recife").ToList();
+var semDesconto = CsvQuery.FromCsv(vendasCsv).As(r => (Loja: r["loja"], Desconto: r.Get<decimal?>("desconto")))
+    .Where(v => v.Desconto).IsNull().Count();
+```
+
 `Insert`, `Delete`, `Truncate`, `Upsert` (`ON CONFLICT`), `InsertOrIgnore` e `Merge(...).When...().Execute()` seguem o
 mesmo modelo. Para alterar a própria lista, use `FluentQuery.InPlace` (`UpdateInPlace`, `DeleteInPlace`...).
 
@@ -68,6 +81,7 @@ mesmo modelo. Para alterar a própria lista, use `FluentQuery.InPlace` (`UpdateI
 | [Cookbook](docs/cookbook.md) | Receitas: top N por grupo, paginação estável, subtotais, PIVOT, organograma, sincronização |
 | [Semântica de NULL](docs/semantica-null.md) | Tabela de cada operador com `NULL`, conferida contra o SQLite |
 | [Cobertura SQL](docs/cobertura-sql.md) | Mapa de cada recurso SQL para a API |
+| [Arquitetura](docs/arquitetura.md) | Pacotes, fontes de dados, regras de dependência e onde está cada decisão |
 | [Trimming e Native AOT](docs/aot.md) | O que funciona sem configuração e o que exige atenção |
 | [Estudo](docs/estudo/README.md) | Como a biblioteca funciona por dentro |
 | [Relatório final](docs/relatorio-final.md) | Métricas, entregas por fase e o que ficou para depois |
@@ -87,14 +101,16 @@ dotnet test
 | Projeto de teste | O que verifica |
 | --- | --- |
 | `FluentQuery.Tests` | Comportamento da API |
-| `FluentQuery.ParityTests` | Mesmo resultado que o SQLite para cada recurso |
+| `FluentQuery.Json.Tests`, `FluentQuery.Csv.Tests` | Leitura, mapeamento e escrita: unidade, propriedade (FsCheck), segurança e concorrência |
+| `FluentQuery.ParityTests` | Mesmo resultado que o SQLite para cada recurso, inclusive sobre CSV carregado e `json_each` |
 | `FluentQuery.ArchitectureTests` | Regras SOLID e de dependência |
 | `FluentQuery.DocTests` | Todos os exemplos dos XML docs e dos blocos `csharp` em Markdown compilam e rodam |
 | `FluentQuery.Analyzers.Tests` | Diagnósticos e correções FQ0001–FQ0003 |
 | `FluentQuery.AotSmoke` | Binário Native AOT que exercita a API (no CI) |
 
-Benchmarks contra LINQ: `dotnet run -c Release -f net8.0 --project benchmarks/FluentQuery.Benchmarks -- --budget`.
-Testes de mutação: `dotnet tool restore && dotnet stryker --config-file stryker-config.json`.
+Benchmarks contra LINQ, System.Text.Json e CsvHelper: `dotnet run -c Release -f net8.0 --project benchmarks/FluentQuery.Benchmarks -- --budget`.
+Testes de mutação: `dotnet tool restore && dotnet stryker --config-file stryker-config.json` (núcleo),
+`stryker-config.json.json` (JSON) e `stryker-config.csv.json` (CSV).
 
 Nos arquivos Markdown, blocos `csharp` são compilados pelos doc-tests; use `cs` para trechos ilustrativos.
 

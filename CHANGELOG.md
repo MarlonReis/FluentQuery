@@ -4,6 +4,26 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### JSON e CSV, Fase 6: integração
+
+Decisões no ADR 0018.
+
+#### Adicionado
+- Paridade com o SQLite sobre os dois formatos: todos os casos de `WhereParityTests` contra o CSV carregado numa
+  tabela e contra `json_each($json, '$.dados.itens')`, mais ida e volta e `GROUP BY` (303 testes de paridade por alvo).
+- Benchmarks `Formatos` contra System.Text.Json e CsvHelper (`JsonArray`, `JsonLines`, `CsvTyped`, `CsvFields`),
+  com orçamento em `budget.json`. CsvHelper só no projeto de benchmarks.
+- Testes de mutação por pacote: `stryker-config.json.json` e `stryker-config.csv.json`, em matriz no `mutation.yml`.
+  Pontuação local: CSV 95,27%, JSON 90,85% (meta 80%).
+- `JsonDiagnosticsTests`: posição absoluta dos erros, fronteiras de `MaxBytes` e `MaxItems` e o texto de cada
+  mensagem (128 testes JSON por alvo).
+- `docs/arquitetura.md`: pacotes, fontes de dados, regras de dependência e verificações do CI.
+- Guia (seção 14), cookbook (planilha pt-BR, JSON de API com dados em memória, exportação segura), "Fontes de
+  dados" em `cobertura-sql.md`, `aot.md` e README.
+
+#### Corrigido
+- Um teste do CSV não compilava com o SDK 8 (C# 12 resolvia a expressão de coleção como `Query<string>`).
+
 ### JSON e CSV, Fase 5: ToCsv
 
 Decisões no ADR 0017.
