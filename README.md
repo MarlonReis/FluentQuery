@@ -70,6 +70,7 @@ mesmo modelo. Para alterar a própria lista, use `FluentQuery.InPlace` (`UpdateI
 | [Cobertura SQL](docs/cobertura-sql.md) | Mapa de cada recurso SQL para a API |
 | [Trimming e Native AOT](docs/aot.md) | O que funciona sem configuração e o que exige atenção |
 | [Estudo](docs/estudo/README.md) | Como a biblioteca funciona por dentro |
+| [Relatório final](docs/relatorio-final.md) | Métricas, entregas por fase e o que ficou para depois |
 | [SOLID](docs/SOLID.md) | Princípios de design e os testes que os verificam |
 | [ADRs](docs/adr/) | Decisões de arquitetura |
 | [CHANGELOG](CHANGELOG.md) | Mudanças por versão |

@@ -24,6 +24,8 @@
       href: estudo/04-frames-de-janela.md
     - name: DML funcional
       href: estudo/05-dml.md
+- name: Relatório final
+  href: relatorio-final.md
 - name: SOLID
   href: SOLID.md
 - name: Decisões (ADR)
