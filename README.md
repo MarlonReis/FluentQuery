@@ -141,13 +141,13 @@ dotnet add seu-projeto.csproj reference FluentQuery/src/FluentQuery/FluentQuery.
 dotnet add seu-projeto.csproj reference FluentQuery/src/FluentQuery.Csv/FluentQuery.Csv.csproj   # e os demais
 ```
 
-Atenção: o id `FluentQuery` no nuget.org pertence hoje a outro pacote, sem relação com este (consultas ao Azure
-Table Storage, de 2020). Não rode `dotnet add package FluentQuery` esperando esta biblioteca; o id do pacote
-principal pode mudar antes da publicação (veja [Limitações conhecidas](#limitações-conhecidas)). Os ids dos
-pacotes complementares estão livres. Depois da publicação, a instalação será por pacote:
+O pacote principal se chama **`FluentQuery.Core`**; o assembly e o namespace continuam `FluentQuery`. O id
+`FluentQuery` no nuget.org pertence a outro pacote, sem relação com este (consultas ao Azure Table Storage, de
+2020): não rode `dotnet add package FluentQuery` esperando esta biblioteca. Depois da publicação, a instalação será
+por pacote:
 
 ```bash
-dotnet add package FluentQuery                                   # núcleo, com os analisadores FQ0001–FQ0004
+dotnet add package FluentQuery.Core                              # núcleo, com os analisadores FQ0001–FQ0004
 dotnet add package FluentQuery.Xml                               # FROM sobre documentos XML
 dotnet add package FluentQuery.Json                              # FROM sobre JSON e JSON Lines
 dotnet add package FluentQuery.Csv                               # FROM sobre CSV e ToCsv
@@ -157,7 +157,7 @@ dotnet add package FluentQuery.Extensions.DependencyInjection    # services.AddF
 
 | Pacote | Para quê | Depende de |
 | --- | --- | --- |
-| `FluentQuery` | `Query<T>`, condições, agregações, janelas, DML funcional, materialização, analisadores | só a BCL |
+| `FluentQuery.Core` | `Query<T>`, condições, agregações, janelas, DML funcional, materialização, analisadores | só a BCL |
 | `FluentQuery.Xml` | Ler um documento XML (XmlSerializer ou desserializador próprio) | núcleo |
 | `FluentQuery.Json` | Ler JSON em streaming: array, item, caminho `$.a.b`, NDJSON, limites | núcleo, System.Text.Json |
 | `FluentQuery.Csv` | Ler e gravar CSV RFC 4180 e pt-BR, com relatório de linhas inválidas | núcleo |
@@ -5230,7 +5230,7 @@ Tudo o que está abaixo é comportamento atual, verificado no código e nos test
 | Limitação | Detalhe | Alternativa |
 | --- | --- | --- |
 | Pacotes ainda não publicados | a versão 0.1.0 não está no nuget.org | referenciar os projetos de `src/` (veja [Instalação](#instalação)) |
-| Id `FluentQuery` ocupado no nuget.org | o id pertence a outro pacote (Azure Table Storage, versões 1.0.0 a 1.1.0, de 2020); a publicação com esse id será recusada. `FluentQuery.Xml`, `.Json`, `.Csv`, `.InPlace`, `.Analyzers` e `.Extensions.DependencyInjection` estão livres | escolher outro id para o pacote principal antes de publicar |
+| Id do pacote principal diferente do assembly | o id `FluentQuery` no nuget.org pertence a outro pacote (Azure Table Storage, de 2020); por isso o núcleo é publicado como `FluentQuery.Core`, com assembly e namespace `FluentQuery` | instalar `FluentQuery.Core` |
 | Badges de build e de cobertura | dependem do repositório público no GitHub, que ainda não existe; por isso não estão no topo | rodar `dotnet test --collect:"XPlat Code Coverage"` localmente |
 | XML sem streaming | `XmlQuery.FromXml` recebe a `string` do documento e lê tudo na memória | dividir o lote em documentos antes |
 | XML e JSON por reflexão | `XmlSource.As<T>()` e `JsonSource.As<T>()` têm `[RequiresUnreferencedCode]` e `[RequiresDynamicCode]` | `As(Func<string, T>)`, `As(JsonTypeInfo<T>)`, `AsDeserializable<T>()` |

@@ -25,9 +25,10 @@ Decisões no ADR 0021.
 - `FluentQuery.DocTests` compila os blocos do README contra o assembly de samples, e `using var` no início de um
   exemplo não é mais tratado como diretiva `using`.
 
-#### Conhecido
-- O id `FluentQuery` no nuget.org pertence a outro pacote (Azure Table Storage, 2020); o pacote principal precisa de
-  outro id antes da publicação. Os ids dos pacotes complementares estão livres.
+#### Alterado (pacotes)
+- O pacote principal passa a se chamar `FluentQuery.Core` (ADR 0022): o id `FluentQuery` no nuget.org pertence a
+  outro pacote. Assembly, namespace e os demais pacotes não mudam.
+- READMEs próprios para a página de cada pacote no nuget.org (`src/*/README.md`), em vez do README do repositório.
 
 ### Materialização, Fase 8: verificação e documentação
 

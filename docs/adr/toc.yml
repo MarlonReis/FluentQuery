@@ -40,3 +40,5 @@
   href: 0020-materializacao-verificacao.md
 - name: "ADR 0021: os exemplos do README vêm de um projeto de samples testado"
   href: 0021-exemplos-do-readme.md
+- name: "ADR 0022: o pacote principal se chama FluentQuery.Core"
+  href: 0022-id-do-pacote-principal.md

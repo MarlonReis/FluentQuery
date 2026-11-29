@@ -9,7 +9,7 @@ compilados.
 ## 1. Instalação
 
 ```bash
-dotnet add package FluentQuery
+dotnet add package FluentQuery.Core                                     # núcleo (assembly e namespace FluentQuery)
 dotnet add package FluentQuery.InPlace                                  # opcional: DML que altera a própria lista
 dotnet add package FluentQuery.Xml                                      # opcional: consultas sobre documentos XML
 dotnet add package FluentQuery.Json                                     # opcional: FROM sobre JSON e JSON Lines

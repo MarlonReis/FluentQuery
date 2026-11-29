@@ -2,6 +2,8 @@
   <PropertyGroup>
     <RootNamespace>FluentQuery</RootNamespace>
     <IsPackable>true</IsPackable>
+    <!-- O id "FluentQuery" no nuget.org pertence a outro pacote; assembly e namespace continuam FluentQuery. -->
+    <PackageId>FluentQuery.Core</PackageId>
     <Description>Consultas fluentes em memória com semântica SQL (WHERE, JOIN, GROUP BY, janelas, CASE...) sobre coleções .NET.</Description>
   </PropertyGroup>
   <ItemGroup>

@@ -1,6 +1,6 @@
 # FluentQuery.Csv
 
-Entrada e saída CSV (RFC 4180) para o [FluentQuery](https://www.nuget.org/packages/FluentQuery), sem dependências.
+Entrada e saída CSV (RFC 4180) para o [FluentQuery.Core](https://www.nuget.org/packages/FluentQuery.Core), sem dependências.
 
 ```cs
 using FluentQuery.Csv;
