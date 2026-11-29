@@ -44,6 +44,7 @@ public class ExampleCoverageTests
     private static bool RequiresExample(IMethodSymbol method)
         => method.MethodKind is MethodKind.Ordinary or MethodKind.Constructor
             && !method.IsImplicitlyDeclared
+            && method.ContainingType.TypeKind != TypeKind.Delegate   // construtor, Invoke e BeginInvoke/EndInvoke são gerados pelo compilador
             && !method.IsOverride
             && !(method.MethodKind == MethodKind.Constructor && (method.Parameters.Length == 0 || IsPositionalRecordConstructor(method)))
             && !method.GetAttributes().Any(a => a.AttributeClass?.Name == "EditorBrowsableAttribute")

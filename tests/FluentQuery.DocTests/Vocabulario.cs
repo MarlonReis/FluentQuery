@@ -5,7 +5,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using FluentQuery;
+using FluentQuery.Json;
 
 public sealed record Pessoa(string? Nome = null)
 {
@@ -56,6 +59,37 @@ public sealed class Nota
     public decimal Valor { get; set; }
 }
 
+public sealed record Loja(string Nome, string Cidade, decimal Faturamento);
+
+/// <summary>Coordenada lida sem reflexão: um array [latitude, longitude].</summary>
+public sealed record Coordenada(double Lat, double Lon) : IJsonDeserializable<Coordenada>
+{
+    public static Coordenada Deserialize(ref Utf8JsonReader reader)
+    {
+        reader.Read();
+        var lat = reader.GetDouble();
+        reader.Read();
+        var lon = reader.GetDouble();
+        reader.Read();
+        return new(lat, lon);
+    }
+}
+
+/// <summary>
+/// Faz o papel de um contexto gerado ([JsonSerializable(typeof(Loja))] partial class ContextoJson : JsonSerializerContext).
+/// Os exemplos são compilados sem geradores de código; por isso os metadados vêm do resolvedor padrão.
+/// </summary>
+public sealed class ContextoJson
+{
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+
+    public static ContextoJson Default { get; } = new();
+
+    public JsonTypeInfo<Loja> Loja { get; } = (JsonTypeInfo<Loja>)Web.GetTypeInfo(typeof(Loja));
+
+    public JsonTypeInfo<decimal?> Decimal { get; } = (JsonTypeInfo<decimal?>)Web.GetTypeInfo(typeof(decimal?));
+}
+
 /// <summary>Relógio fixo para exemplos com datas relativas (InThePast, Today...).</summary>
 public sealed class RelogioFixo : TimeProvider
 {
@@ -83,6 +117,23 @@ public abstract class Vocabulario
     protected readonly List<Item> entrada = [new("A1", 0), new("C3", 8), new("D4", 2)];
 
     protected readonly List<Lotacao> lotacoes = [new(1, "Sala 101"), new(2, "Sala 202"), new(null, "Depósito")];
+
+    protected readonly string lojasJson = """
+        {
+          "dados": {
+            "total": 3,
+            "itens": [
+              { "nome": "Centro", "cidade": "Recife", "faturamento": 1500.50 },
+              { "nome": "Norte", "cidade": "Natal", "faturamento": 800 },
+              { "nome": "Praia", "cidade": "Recife", "faturamento": 2300 }
+            ]
+          }
+        }
+        """;
+
+    protected readonly string lojasNdjson =
+        "{\"nome\":\"Centro\",\"cidade\":\"Recife\",\"faturamento\":1500.50}\n" +
+        "{\"nome\":\"Norte\",\"cidade\":\"Natal\",\"faturamento\":800}\n";
 
     protected readonly string notaXml = "<Nota><Numero>123</Numero><Valor>99.90</Valor></Nota>";
 

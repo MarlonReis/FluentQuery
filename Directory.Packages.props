@@ -17,5 +17,7 @@
     <PackageVersion Include="MinVer" Version="6.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
+    <!-- Testes de propriedade dos pacotes JSON e CSV (ADR 0013, D2). -->
+    <PackageVersion Include="FsCheck" Version="3.3.0" />
   </ItemGroup>
 </Project>

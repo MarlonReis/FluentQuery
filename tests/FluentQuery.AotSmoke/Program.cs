@@ -3,7 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using FluentQuery;
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using FluentQuery.InPlace;
+using FluentQuery.Json;
 using FluentQuery.Xml;
 
 // Prova de Native AOT: exercita cada área da biblioteca e compara com o resultado esperado.
@@ -62,6 +67,26 @@ Confere("DELETE IN PLACE", copia.DeleteInPlace(w => w.Where(p => p.Salario).IsNu
 var nota = XmlQuery.FromXml("<nota valor=\"10.5\"/>").As(xml => decimal.Parse(xml.Split('"')[1], CultureInfo.InvariantCulture));
 Confere("XML", nota.Deserialize(), 10.5m);
 
+// JSON pelos três caminhos compatíveis com AOT: contexto gerado, IJsonDeserializable e delegate.
+const string lojasJson = """{"dados":{"itens":[{"nome":"A","faturamento":10.5},{"nome":"B","faturamento":20}]}}""";
+var lojas = JsonQuery.FromJson(lojasJson).As(SmokeJson.Default.Loja).FromArray("$.dados.itens");
+Confere("JSON com JsonTypeInfo", lojas.Where(l => l.Faturamento).GreaterThan(15m).Select(l => l.Nome).Single(), "B");
+using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("[[1,2],[3,4]]")))
+{
+    Confere("JSON com IJsonDeserializable", JsonQuery.FromJson(stream).AsDeserializable<Par>().FromArray().Sum(p => p.A + p.B), 10);
+}
+
+Confere("JSON Lines com delegate", JsonQuery.FromJsonLines("1\n22\n333\n").As(b => b.Length).Sum(), 6);
+try
+{
+    _ = JsonQuery.FromJson("[1,]").As(SmokeJson.Default.Int32).FromArray().ToList();
+    falhas.Add("JSON inválido: esperada JsonDeserializationException");
+}
+catch (JsonDeserializationException e)
+{
+    Confere("JSON inválido", e.SqlState, "22032");
+}
+
 if (falhas.Count > 0)
 {
     foreach (var falha in falhas)
@@ -80,3 +105,23 @@ internal sealed record Departamento(string Nome);
 internal sealed record Pessoa(int Id, string Nome, int? Idade, Departamento? Departamento, decimal? Salario);
 
 internal sealed record Lotacao(string? Depto, int? Idade);
+
+internal sealed record Loja(string Nome, decimal Faturamento);
+
+internal sealed record Par(int A, int B) : IJsonDeserializable<Par>
+{
+    public static Par Deserialize(ref Utf8JsonReader reader)
+    {
+        reader.Read();
+        var a = reader.GetInt32();
+        reader.Read();
+        var b = reader.GetInt32();
+        reader.Read();
+        return new Par(a, b);
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(Loja))]
+[JsonSerializable(typeof(int))]
+internal sealed partial class SmokeJson : JsonSerializerContext;

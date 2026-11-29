@@ -4,6 +4,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### JSON e CSV, Fase 2: FluentQuery.Json
+
+Decisões no ADR 0014.
+
+#### Adicionado
+- `JsonQuery.FromJson(string | ReadOnlyMemory<byte> | Stream)` e `JsonQuery.FromJsonLines(Stream | string)`, com
+  sobrecargas que recebem `JsonSourceOptions`.
+- Leitura de cada item por `As(JsonTypeInfo<T>)`, `As(JsonItemParser<T>)` e `AsDeserializable<T>()` (os três
+  compatíveis com Native AOT) e por `As<T>()` (reflexão, que detecta `IJsonDeserializable<T>`).
+- `FromItem()`, `FromArray()`, `FromArray("$.dados.itens")` e `Deserialize()`, em streaming com `Utf8JsonReader`.
+- Limites padrão: profundidade 64, 50 MB e 1.000.000 de itens, sem comentários, sem vírgula final e sem números entre
+  aspas.
+- `JsonDeserializationException` com caminho, linha e posição no documento, sem o valor lido.
+- `tests/FluentQuery.Json.Tests`: unidade, segurança, concorrência e propriedades com FsCheck (101 testes por alvo).
+- O teste de Native AOT exercita os três caminhos compatíveis.
+
 ### JSON e CSV, Fase 1: base dos pacotes
 
 Decisões no ADR 0013.
