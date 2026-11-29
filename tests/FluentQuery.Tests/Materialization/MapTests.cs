@@ -146,7 +146,7 @@ public class MapTests
     {
         var q = Items(new("b", 2), new("C", 3), new("a", 1));
 
-        Assert.Equal(["C", "a", "b"], q.ToSortedMap(i => i.Chave!).Keys);
+        Assert.Equal(new[] { "C", "a", "b" }, q.ToSortedMap(i => i.Chave!).Keys);
         Assert.Equal(["a", "b", "C"], q.ToSortedList(i => i.Chave!, StringComparer.OrdinalIgnoreCase, DuplicateKeyPolicy.Throw).Keys);
     }
 

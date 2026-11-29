@@ -13,6 +13,7 @@ internal static class Keyed
         DuplicateKeyPolicy duplicates,
         Func<MaterializationContext, IDictionary<TKey, TValue>> create,
         Func<IDictionary<TKey, TValue>, MaterializationContext, TCollection> build)
+        where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(query);
         KeyedMaterializer<T, TKey, TValue, TCollection>.Validate(keySelector, valueSelector, duplicates);

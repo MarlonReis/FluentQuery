@@ -131,7 +131,7 @@ public class ListAndBufferTests
         var posicoes = Query.From(["b", "a"]).WithRowNumber(s => s).OrderBy(r => r.RowNumber).Select(r => r.Item).ToReadOnlyList();
 
         Assert.Equal([4, 6], pares);
-        Assert.Equal(["a", "b"], posicoes);
+        Assert.Equal(new[] { "a", "b" }, posicoes);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class ListAndBufferTests
         var observavel = origem.AsQuery().ToObservableCollection();
         origem.Add(3);
 
-        Assert.Equal([1, 2], somenteLeitura);
+        Assert.Equal(new[] { 1, 2 }, somenteLeitura);
         Assert.Equal([1, 2], observavel);
     }
 }

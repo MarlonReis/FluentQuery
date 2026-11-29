@@ -14,6 +14,7 @@ internal sealed class KeyedMaterializer<T, TKey, TValue, TCollection>(
     Func<MaterializationContext, IDictionary<TKey, TValue>> create,
     Func<IDictionary<TKey, TValue>, MaterializationContext, TCollection> build)
     : ICollectionMaterializer<T, TCollection>
+    where TKey : notnull
 {
     public static void Validate(Delegate keySelector, Delegate valueSelector, DuplicateKeyPolicy duplicates)
     {
@@ -28,24 +29,33 @@ internal sealed class KeyedMaterializer<T, TKey, TValue, TCollection>(
     public TCollection Materialize(IEnumerable<T> rows, MaterializationContext context)
     {
         var target = create(context);
+        // O Dictionary (a maioria dos mapas) tem TryAdd com uma busca só; pela interface seriam duas (ContainsKey + Add).
+        var dictionary = target as Dictionary<TKey, TValue>;
         long row = 0;
         foreach (var item in rows)
         {
             row++;
             var key = keySelector(item) ?? throw new NullKeyException(row);
-            Add(target, key, valueSelector(item), row);
+            Add(target, dictionary, key, valueSelector(item), row);
         }
 
         return build(target, context);
     }
 
-    private void Add(IDictionary<TKey, TValue> target, TKey key, TValue value, long row)
+    private void Add(IDictionary<TKey, TValue> target, Dictionary<TKey, TValue>? dictionary, TKey key, TValue value, long row)
     {
         if (duplicates == DuplicateKeyPolicy.KeepLast)
         {
-            target[key] = value;
+            if (dictionary is not null)
+            {
+                dictionary[key] = value;
+            }
+            else
+            {
+                target[key] = value;
+            }
         }
-        else if (!target.TryAdd(key, value) && duplicates == DuplicateKeyPolicy.Throw)
+        else if (!(dictionary?.TryAdd(key, value) ?? target.TryAdd(key, value)) && duplicates == DuplicateKeyPolicy.Throw)
         {
             throw new DuplicateKeyException(KeyText.Of(key), row);
         }

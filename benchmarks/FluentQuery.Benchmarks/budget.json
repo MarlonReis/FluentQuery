@@ -8,5 +8,8 @@
   "JsonArray": 2.0,
   "JsonLines": 3.0,
   "CsvTyped": 2.0,
-  "CsvFields": 1.5
+  "CsvFields": 1.5,
+  "ToSet": 1.5,
+  "ToMap": 1.6,
+  "ToFrozenMap": 1.5
 }

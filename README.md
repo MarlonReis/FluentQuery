@@ -37,6 +37,8 @@ Alvos: .NET 8, 9 e 10. Compatível com trimming e Native AOT ([detalhes](docs/ao
 - **Imutável e adiada.** Cada método devolve uma consulta nova; nada roda até a enumeração.
 - **Documentada no IntelliSense.** Todo tipo e método público tem descrição em português, o SQL equivalente e um
   exemplo que é compilado e executado nos testes.
+- **Materialização em qualquer coleção .NET.** `ToSet`, `ToMap`, `ToFrozenMap`, `ToLookup`, `ToPriorityQueue`,
+  `ToChannel`... com política de duplicatas, COLLATE e coleções novas por `ICollectionMaterializer`.
 - **Analisadores incluídos.** Avisos para predicados C# que ignoram `NULL` (FQ0001), `EqualTo(null)` (FQ0002) e
   resultados descartados (FQ0003), e uma sugestão (FQ0004) para trocar `new HashSet<T>(q)` ou
   `q.ToList().ToDictionary(...)` por `ToSet()` e `ToMap(...)`, com correção automática.
@@ -70,6 +72,20 @@ var recife = JsonQuery.FromJson(lojasJson).As(ContextoJson.Default.Loja).FromArr
 var semDesconto = CsvQuery.FromCsv(vendasCsv).As(r => (Loja: r["loja"], Desconto: r.Get<decimal?>("desconto")))
     .Where(v => v.Desconto).IsNull().Count();
 ```
+
+```csharp
+using System.Collections.Frozen;
+
+// Materialização direta na coleção certa, com as regras do SQL para chaves (ADR 0019)
+var porId = q.ToFrozenMap(f => f.Id);                                         // índice somente leitura, busca O(1)
+var cargos = q.Select(f => f.Cargo).ToSet();                                   // SELECT DISTINCT (um NULL só)
+var porDepto = q.ToLookup(f => f.Departamento?.Nome);                          // GROUP BY, com o grupo NULL
+var porEmail = q.Where(f => f.Email).IsNotNull().ToMap(f => f.Email!, DuplicateKeyPolicy.KeepFirst);   // INSERT OR IGNORE
+```
+
+Chave repetida lança `DuplicateKeyException` (SQLSTATE 23505) com a linha e a chave; chave nula, `NullKeyException`
+(23502). Há também filas, pilhas, `PriorityQueue` com `NULLS LAST`, coleções imutáveis e concorrentes,
+`ToAsyncEnumerable` e `ToChannel`. O [cookbook](docs/cookbook.md#escolhendo-a-coleção-certa) ajuda a escolher.
 
 `Insert`, `Delete`, `Truncate`, `Upsert` (`ON CONFLICT`), `InsertOrIgnore` e `Merge(...).When...().Execute()` seguem o
 mesmo modelo. Para alterar a própria lista, use `FluentQuery.InPlace` (`UpdateInPlace`, `DeleteInPlace`...).

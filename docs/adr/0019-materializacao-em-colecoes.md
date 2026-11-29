@@ -113,7 +113,9 @@ Registradas aqui e implementadas nas fases seguintes:
 - Conjuntos ordenados seguem o comparador: com os padrões, `NULL` vem primeiro (como `NullOrdering.SqlServer`). A
   regra NULLS LAST do D7 vale para a `PriorityQueue`, que tem um parâmetro de ordenação de nulos; um conjunto
   ordenado tem só o comparador, e mudar a posição do nulo exigiria embrulhar o comparador do usuário.
-- `ToSet` pré-aloca a capacidade e, entre valores equivalentes, guarda o primeiro na ordem da consulta.
+- `ToSet` guarda, entre valores equivalentes, o primeiro na ordem da consulta. Não pré-aloca pela contagem de
+  linhas (revisto na Fase 8: o benchmark mostrou 56 vezes mais memória que o `ToHashSet` quando há poucos valores
+  distintos).
 - Propriedades (FsCheck): `ToSet` tem os mesmos valores que `Distinct`; os conjuntos ordenados são
   `Distinct().Order()`; congelado e imutável concordam com o `HashSet`.
 

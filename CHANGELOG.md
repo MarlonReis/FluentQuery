@@ -4,6 +4,27 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 8: verificação e documentação
+
+Decisões no ADR 0020.
+
+#### Adicionado
+- Seção de coleções no `FluentQuery.AotSmoke` (Native AOT publicado com `-warnaserror` e executado).
+- Benchmarks `ToSet`, `ToMap` e `ToFrozenMap` contra a BCL, com orçamento em `budget.json` (razões medidas: 1,00,
+  1,05 e 0,99).
+- Cookbook "Escolhendo a coleção certa", `docs/estudo/06-materializacao.md`, seção de materialização em
+  `cobertura-sql.md`, `arquitetura.md` e README.
+- Testes de `KeyText`, `NullAwareComparer` e do `Dispose` em `ToAsyncEnumerable`, apontados pelo Stryker (81,25% na
+  materialização).
+
+#### Alterado
+- `ToSet` não pré-aloca pela contagem de linhas (gastava 56 vezes mais memória com poucos valores distintos).
+- Os mapas usam o `TryAdd` do `Dictionary` direto (uma busca em vez de duas): `ToMap` de 1,22 para 1,05 vez o
+  `ToDictionary`.
+
+#### Corrigido
+- Três testes não compilavam com o SDK 8 (expressão de coleção com alvo `ReadOnlyCollection`).
+
 ### Materialização, Fase 7: analisador FQ0004
 
 Decisão no ADR 0019 (D11).

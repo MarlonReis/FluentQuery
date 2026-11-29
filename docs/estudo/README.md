@@ -11,6 +11,7 @@ porquê de cada decisão. Aqui o foco é o **como**.
 | [03-caminhos-null-safe.md](03-caminhos-null-safe.md) | Reescrita de expressões para `Maybe<T>` sem `NullReferenceException` | `Internal/MemberPath.cs` |
 | [04-frames-de-janela.md](04-frames-de-janela.md) | `ROWS`, `RANGE`, `GROUPS`, pares e `EXCLUDE` | `Internal/Windows/FrameResolver.cs` |
 | [05-dml.md](05-dml.md) | DML funcional, índice de chaves, `MERGE` e o pacote `InPlace` | `Internal/Dml/`, `FluentQuery.InPlace` |
+| [06-materializacao.md](06-materializacao.md) | `To(...)`, mapas com regras de chave, nulos, `ToChannel` | `Query.Materialize.cs`, `Internal/Materialization/` |
 
 Convenção dos blocos de código: blocos `csharp` usam a API pública e são compilados e executados pelos doc-tests;
 blocos `cs` são trechos simplificados do código interno, só para leitura.
@@ -21,4 +22,4 @@ blocos `cs` são trechos simplificados do código interno, só para leitura.
 2. Rode `dotnet test tests/FluentQuery.ArchitectureTests` e veja quais regras protegem a estrutura.
 3. Leia [02-logica-de-tres-valores.md](02-logica-de-tres-valores.md) junto com `docs/semantica-null.md` e os
    testes de paridade em `tests/FluentQuery.ParityTests`, que comparam cada caso com o SQLite.
-4. Depois escolha o tema que vai alterar (caminhos, janelas ou DML).
+4. Depois escolha o tema que vai alterar (caminhos, janelas, DML ou materialização).

@@ -36,3 +36,5 @@
   href: 0018-integracao-json-e-csv.md
 - name: "ADR 0019: materialização em coleções do .NET"
   href: 0019-materializacao-em-colecoes.md
+- name: "ADR 0020: materialização (AOT, desempenho, mutação e documentação)"
+  href: 0020-materializacao-verificacao.md

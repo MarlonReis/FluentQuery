@@ -33,7 +33,10 @@ public static class SetMaterializationExtensions
     /// <typeparam name="T">Tipo dos valores.</typeparam>
     /// <param name="query">Consulta materializada.</param>
     /// <param name="comparer">Igualdade dos valores; <see langword="null"/> usa o COLLATE para texto e o padrão para os demais.</param>
-    /// <returns>Um <see cref="HashSet{T}"/> novo, com a capacidade pré-alocada quando a contagem é conhecida.</returns>
+    /// <returns>
+    /// Um <see cref="HashSet{T}"/> novo. A capacidade cresce com os valores distintos, não com as linhas: um
+    /// <c>DISTINCT</c> de 10 mil linhas com 50 valores não reserva espaço para 10 mil.
+    /// </returns>
     /// <exception cref="ArgumentNullException">Quando <paramref name="query"/> é nulo.</exception>
     /// <example>
     /// <code>
@@ -47,7 +50,7 @@ public static class SetMaterializationExtensions
         ArgumentNullException.ThrowIfNull(query);
         return query.To(new DelegateMaterializer<T, HashSet<T>>((rows, context) =>
         {
-            var set = new HashSet<T>(context.CountHint ?? 0, context.EqualityFor(comparer));
+            var set = new HashSet<T>(context.EqualityFor(comparer));
             set.UnionWith(rows);
             return set;
         }));

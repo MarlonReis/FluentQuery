@@ -193,3 +193,69 @@ using FluentQuery.Csv;
 var mapa = CsvMap.For<Item>(m => m.Column("sku", i => i.Sku).Column("quantidade", i => i.Quantidade));
 var texto = new[] { new Item("=HYPERLINK(\"http://x\")", 1) }.ToCsv(mapa);   // a célula vira '=HYPERLINK(...)
 ```
+
+## Escolhendo a coleção certa
+
+Todo `ToX()` executa a consulta uma vez e monta a coleção direto, sem lista intermediária. Escolha pelo uso que vem
+depois. Em *n* linhas (*k* valores distintos):
+
+| Preciso de... | Método | Montagem | Uso depois |
+|---|---|---|---|
+| percorrer de novo, na ordem | `ToList`, `ToArray`, `ToImmutableArray` | O(n) | índice O(1) |
+| devolver sem permitir alteração | `ToReadOnlyList`, `ToImmutableList` | O(n) | índice O(1) / O(log n) |
+| saber se um valor existe (`DISTINCT`) | `ToSet`, `ToFrozenSet` | O(n) | `Contains` O(1) |
+| valores distintos em ordem | `ToSortedSet`, `ToImmutableSortedSet` | O(n log k) | `Contains` O(log k), intervalo com `GetViewBetween` |
+| achar a linha pela chave (`UNIQUE`) | `ToMap`, `ToReadOnlyMap` | O(n) | busca O(1) |
+| índice lido muitas vezes, nunca alterado | `ToFrozenMap`, `ToFrozenSet` | O(n), mais lenta que `ToMap` | a busca mais rápida |
+| chaves em ordem | `ToSortedMap` (árvore), `ToSortedList` (arrays) | O(n log n) | busca O(log n); `ToSortedList` gasta menos memória |
+| chaves na ordem da consulta (net9+) | `ToOrderedMap` | O(n) | busca O(1) e índice O(1) |
+| várias linhas por chave (`GROUP BY`) | `ToLookup` (aceita a chave `NULL`), `ToMultiMap` | O(n) | grupo O(1) |
+| atender na ordem de chegada | `ToQueue`, `ToImmutableQueue` | O(n) | `Dequeue` O(1) |
+| desfazer do último para o primeiro | `ToStack`, `ToImmutableStack` | O(n) | `Pop` O(1) |
+| sempre o mais urgente | `ToPriorityQueue` (`NULL` por último) | O(n) | `Dequeue` O(log n) |
+| escrever de várias threads depois | `ToConcurrentMap`, `ToConcurrentQueue`, `ToConcurrentStack`, `ToConcurrentBag` | O(n) | operações sem trava externa |
+| consumir com `await foreach` | `ToAsyncEnumerable` | nada até enumerar | uma execução por enumeração |
+| produtor e consumidor em tarefas diferentes | `ToChannel` (1024 linhas no máximo) | em segundo plano | `ReadAllAsync` |
+| valores `bool` compactos | `ToBitArray` | O(n) | 1 bit por linha |
+| um buffer que já existe | `CopyTo(Span<T>)` | O(n), sem alocar | |
+
+Regras comuns aos mapas: chave repetida segue a `DuplicateKeyPolicy` (`Throw`, o padrão, lança
+`DuplicateKeyException` com a chave e a linha; `KeepFirst` é o `INSERT OR IGNORE`; `KeepLast`, o
+`INSERT OR REPLACE`), e chave nula lança `NullKeyException`. Sem comparador, chaves de texto usam
+`FluentQueryOptions.Collation` (padrão `Ordinal`).
+
+```csharp
+using System.Collections.Frozen;
+
+// Índice congelado: montado uma vez na inicialização, consultado a cada requisição.
+FrozenDictionary<int, Funcionario> porId = q.ToFrozenMap(f => f.Id);
+var ana = porId[1];
+
+// Nome do departamento sem diferenciar maiúsculas, mantendo a primeira linha de cada um.
+var porDepto = q.Where(f => f.Departamento!.Nome).IsNotNull()
+    .ToMap(f => f.Departamento!.Nome!, StringComparer.OrdinalIgnoreCase, DuplicateKeyPolicy.KeepFirst);
+var ti = porDepto["ti"];
+
+// Fila de prioridade pelo salário; quem não tem salário (NULL) sai por último.
+var porSalario = q.ToPriorityQueue(f => f.Salario);
+var menorSalario = porSalario.Dequeue();
+
+// Todos os funcionários de cada cargo, inclusive os sem cargo (chave NULL).
+var porCargo = q.ToLookup(f => f.Cargo);
+var semCargo = porCargo[null].Count();
+```
+
+Uma coleção que o FluentQuery não traz entra sem mudar a biblioteca: implemente `ICollectionMaterializer` e chame
+`q.To(...)`. O contexto traz a contagem de linhas (quando é conhecida) e o COLLATE.
+
+```csharp
+var nomes = q.Select(f => f.Nome ?? "").To(new Concatenador());   // "Ana, Bruno, Carla, , Diego"
+
+public sealed class Concatenador : ICollectionMaterializer<string, string>
+{
+    public string Materialize(IEnumerable<string> rows, MaterializationContext context) => string.Join(", ", rows);
+}
+```
+
+O analisador FQ0004 sugere a troca quando encontra `new HashSet<T>(q)`, `q.ToHashSet()` ou
+`q.ToList().ToDictionary(...)`.
