@@ -117,6 +117,29 @@ Registradas aqui e implementadas nas fases seguintes:
 - Propriedades (FsCheck): `ToSet` tem os mesmos valores que `Distinct`; os conjuntos ordenados são
   `Distinct().Order()`; congelado e imutável concordam com o `HashSet`.
 
+### Fase 4: mapas e multimapas
+
+- `KeyedMaterializer` concentra as regras de chave para todos os mapas. Cada mapa fornece um `IDictionary` de
+  montagem (o próprio `Dictionary`, `SortedDictionary`, `SortedList`, `ConcurrentDictionary`, `OrderedDictionary` ou
+  `ImmutableDictionary.Builder`) e o passo final (`ToImmutable`, `ToFrozenDictionary`, `ReadOnlyDictionary`). O
+  `IKeyedCollectionBuilder` do desenho virou esse par de funções sobre `IDictionary`, que já tem `TryAdd` e
+  indexador: uma interface a menos, e um mapa novo continua sendo só um par de funções.
+- Sobrecargas sem parâmetros opcionais. O analisador de API pública (RS0026) proíbe mais de uma sobrecarga com
+  opcionais, porque acrescentar um parâmetro depois quebra quem compilou contra a versão anterior. Cada mapa tem três
+  formas por seletor: `(chave)`, `(chave, política)` e `(chave, comparador, política)`, com e sem `valueSelector`.
+- `where TKey : notnull`, como no `ToDictionary` do LINQ: o compilador avisa quando a chave pode ser nula, e a
+  execução lança `NullKeyException` com a linha.
+- `ToOrderedMap` só existe no net9+ (D12). A API fica em `PublicAPI/net9.0/`, incluída apenas nesses alvos. Com
+  `KeepLast`, a entrada fica na posição da primeira ocorrência, com o valor da última, como um `UPSERT`.
+- Os doc-tests passam a definir `NET8_0_OR_GREATER`, `NET9_0_OR_GREATER`... conforme o runtime, para que exemplos com
+  `#if` sejam compilados e executados no alvo certo.
+- `ToLookup` delega ao LINQ, que já aceita a chave nula como grupo. `ToMultiMap` devolve listas somente leitura.
+- `GroupedQuery`: `ToMap(valor do grupo)`, `ToMultiMap()` e `ToLookup()` (D10), com o comparador padrão da chave,
+  que é o mesmo do `GROUP BY`.
+- Paridade com o SQLite: `INSERT OR IGNORE` = `KeepFirst`, `INSERT OR REPLACE` = `KeepLast`, `INSERT` com
+  `UNIQUE` = `Throw`, `NOT NULL` = `NullKeyException`, contagens do `GROUP BY` = `ToLookup` (com o grupo `NULL`) e
+  `SELECT DISTINCT` = `ToSet`.
+
 ## Consequências
 
 - Os assemblies Immutable, Channels, Concurrent e ObjectModel passam a ser referenciados pelo núcleo; o tamanho do

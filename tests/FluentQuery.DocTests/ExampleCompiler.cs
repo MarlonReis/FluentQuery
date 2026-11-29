@@ -69,7 +69,11 @@ internal static partial class ExampleCompiler
         => d.Location.SourceTree is { } tree ? tree.GetText().Lines[d.Location.GetLineSpan().StartLinePosition.Line].ToString().Trim() : "";
 
     private static SyntaxTree Parse(string code, string path)
-        => CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest), path, Encoding.UTF8);
+        => CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: TargetSymbols()), path, Encoding.UTF8);
+
+    // Os mesmos símbolos que o SDK define para o alvo em execução: um exemplo com #if NET9_0_OR_GREATER roda no net9+.
+    private static string[] TargetSymbols()
+        => [.. Enumerable.Range(8, Math.Max(0, Environment.Version.Major - 7)).Select(v => $"NET{v}_0_OR_GREATER")];
 
     /// <summary>Diretivas <c>using</c> no início do exemplo sobem para o topo do arquivo; o resto vira o corpo do método.</summary>
     private static string Wrap(string name, string code)

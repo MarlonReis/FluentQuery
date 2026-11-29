@@ -3,7 +3,7 @@ namespace FluentQuery;
 /// <summary>O que um mapa faz quando duas linhas têm a mesma chave.</summary>
 /// <example>
 /// <code>
-/// var politica = DuplicateKeyPolicy.KeepFirst;   // a primeira linha de cada chave vence
+/// var maisNovoPorIdade = q.OrderBy(f =&gt; f.Admissao).ToMap(f =&gt; f.Idade, DuplicateKeyPolicy.KeepLast);   // a última linha de cada idade vence
 /// </code>
 /// </example>
 public enum DuplicateKeyPolicy

@@ -4,6 +4,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 4: mapas e multimapas
+
+Decisões no ADR 0019 (D3, D4, D10, D12).
+
+#### Adicionado
+- `ToMap`, `ToSortedMap`, `ToSortedList`, `ToImmutableMap`, `ToFrozenMap`, `ToReadOnlyMap`, `ToConcurrentMap` e
+  `ToOrderedMap` (net9+), com seletor de chave e de valor, comparador e `DuplicateKeyPolicy`.
+- `ToLookup` (aceita a chave `NULL` como grupo) e `ToMultiMap` (`Dictionary<TKey, IReadOnlyList<TValue>>`).
+- `GroupedQuery.ToMap`, `ToMultiMap` e `ToLookup`.
+- Paridade com o SQLite para `UNIQUE`, `INSERT OR IGNORE`/`OR REPLACE`, `NOT NULL`, `GROUP BY` e `DISTINCT`.
+- Doc-tests com os símbolos de pré-processador do alvo (`NET9_0_OR_GREATER`).
+
 ### Materialização, Fase 3: conjuntos
 
 Decisões no ADR 0019 (D4, D5).
