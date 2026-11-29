@@ -26,3 +26,5 @@
   href: 0013-pacotes-json-e-csv.md
 - name: "ADR 0014: leitura de JSON em streaming"
   href: 0014-leitura-de-json.md
+- name: "ADR 0015: leitor de CSV próprio, em streaming"
+  href: 0015-leitura-de-csv.md

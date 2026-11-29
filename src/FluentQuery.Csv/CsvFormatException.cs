@@ -91,4 +91,7 @@ public sealed class CsvFormatException : FluentQueryException
 
     /// <summary>Valor do campo; só é preenchido quando a leitura pediu para incluir o campo nos erros.</summary>
     public string? Field { get; }
+
+    /// <summary>O erro é de uma linha só e pode ser pulado com <see cref="CsvInvalidRowHandling.Skip"/>.</summary>
+    internal bool IsRowError { get; init; }
 }

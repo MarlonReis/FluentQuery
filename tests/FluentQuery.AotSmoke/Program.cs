@@ -7,6 +7,7 @@ using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FluentQuery.Csv;
 using FluentQuery.InPlace;
 using FluentQuery.Json;
 using FluentQuery.Xml;
@@ -87,6 +88,13 @@ catch (JsonDeserializationException e)
     Confere("JSON inválido", e.SqlState, "22032");
 }
 
+// CSV: leitor próprio, linhas como dicionário e conversão sem reflexão (inclusive enum).
+const string vendasCsv = "loja,valor,canal\nCentro,\"1,5\",Site\nNorte,2,loja\n";
+var vendas = CsvQuery.FromCsv(vendasCsv, new CsvOptions { Culture = CultureInfo.InvariantCulture }).AsRows();
+Confere("CSV com aspas", vendas.Select(r => r["valor"]).First(), "1,5");
+Confere("CSV com enum", vendas.Count(r => r.Get<Canal>("canal") == Canal.Loja), 1);
+Confere("CSV com decimal", vendas.Skip(1).Sum(r => r.Get<decimal>("valor")), 2m);
+
 if (falhas.Count > 0)
 {
     foreach (var falha in falhas)
@@ -125,3 +133,9 @@ internal sealed record Par(int A, int B) : IJsonDeserializable<Par>
 [JsonSerializable(typeof(Loja))]
 [JsonSerializable(typeof(int))]
 internal sealed partial class SmokeJson : JsonSerializerContext;
+
+internal enum Canal
+{
+    Loja,
+    Site,
+}

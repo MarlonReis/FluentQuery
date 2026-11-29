@@ -135,6 +135,12 @@ public abstract class Vocabulario
         "{\"nome\":\"Centro\",\"cidade\":\"Recife\",\"faturamento\":1500.50}\n" +
         "{\"nome\":\"Norte\",\"cidade\":\"Natal\",\"faturamento\":800}\n";
 
+    protected readonly string vendasCsv =
+        "loja,valor,dia,desconto\n" +
+        "Centro,100.50,2025-06-01,\n" +
+        "Norte,80,2025-06-02,5\n" +
+        "Centro,20,2025-06-03,\n";
+
     protected readonly string notaXml = "<Nota><Numero>123</Numero><Valor>99.90</Valor></Nota>";
 
     protected readonly DateTime inicioDoMes = new(2025, 6, 1);

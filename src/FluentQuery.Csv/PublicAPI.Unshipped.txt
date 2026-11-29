@@ -9,4 +9,66 @@ FluentQuery.Csv.CsvFormatException.CsvFormatException(string! message, System.Ex
 FluentQuery.Csv.CsvFormatException.Field.get -> string?
 FluentQuery.Csv.CsvFormatException.LineNumber.get -> long?
 FluentQuery.Csv.CsvFormatException.RecordNumber.get -> long?
+FluentQuery.Csv.CsvInvalidRowHandling
+FluentQuery.Csv.CsvInvalidRowHandling.Skip = 1 -> FluentQuery.Csv.CsvInvalidRowHandling
+FluentQuery.Csv.CsvInvalidRowHandling.Throw = 0 -> FluentQuery.Csv.CsvInvalidRowHandling
+FluentQuery.Csv.CsvOptions
+FluentQuery.Csv.CsvOptions.CommentPrefix.get -> char?
+FluentQuery.Csv.CsvOptions.CommentPrefix.init -> void
+FluentQuery.Csv.CsvOptions.CsvOptions() -> void
+FluentQuery.Csv.CsvOptions.Culture.get -> System.Globalization.CultureInfo!
+FluentQuery.Csv.CsvOptions.Culture.init -> void
+FluentQuery.Csv.CsvOptions.Delimiter.get -> char
+FluentQuery.Csv.CsvOptions.Delimiter.init -> void
+FluentQuery.Csv.CsvOptions.EmptyAsNull.get -> bool
+FluentQuery.Csv.CsvOptions.EmptyAsNull.init -> void
+FluentQuery.Csv.CsvOptions.HasHeader.get -> bool
+FluentQuery.Csv.CsvOptions.HasHeader.init -> void
+FluentQuery.Csv.CsvOptions.IncludeFieldInErrors.get -> bool
+FluentQuery.Csv.CsvOptions.IncludeFieldInErrors.init -> void
+FluentQuery.Csv.CsvOptions.MaxColumns.get -> int
+FluentQuery.Csv.CsvOptions.MaxColumns.init -> void
+FluentQuery.Csv.CsvOptions.MaxFieldLength.get -> int
+FluentQuery.Csv.CsvOptions.MaxFieldLength.init -> void
+FluentQuery.Csv.CsvOptions.MaxRecordLength.get -> int
+FluentQuery.Csv.CsvOptions.MaxRecordLength.init -> void
+FluentQuery.Csv.CsvOptions.MaxRecords.get -> long
+FluentQuery.Csv.CsvOptions.MaxRecords.init -> void
+FluentQuery.Csv.CsvOptions.OnInvalidRow.get -> FluentQuery.Csv.CsvInvalidRowHandling
+FluentQuery.Csv.CsvOptions.OnInvalidRow.init -> void
+FluentQuery.Csv.CsvOptions.Quote.get -> char
+FluentQuery.Csv.CsvOptions.Quote.init -> void
+FluentQuery.Csv.CsvOptions.Report.get -> FluentQuery.Csv.CsvReport?
+FluentQuery.Csv.CsvOptions.Report.init -> void
+FluentQuery.Csv.CsvOptions.Trim.get -> bool
+FluentQuery.Csv.CsvOptions.Trim.init -> void
+FluentQuery.Csv.CsvQuery
+FluentQuery.Csv.CsvReport
+FluentQuery.Csv.CsvReport.CsvReport() -> void
+FluentQuery.Csv.CsvReport.Errors.get -> System.Collections.Generic.IReadOnlyList<FluentQuery.Csv.CsvFormatException!>!
+FluentQuery.Csv.CsvReport.SkippedRows.get -> int
+FluentQuery.Csv.CsvRow
+FluentQuery.Csv.CsvRow.ContainsKey(string! key) -> bool
+FluentQuery.Csv.CsvRow.Count.get -> int
+FluentQuery.Csv.CsvRow.Get<T>(int index) -> T
+FluentQuery.Csv.CsvRow.Get<T>(string! column) -> T
+FluentQuery.Csv.CsvRow.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string!, string?>>!
+FluentQuery.Csv.CsvRow.Keys.get -> System.Collections.Generic.IEnumerable<string!>!
+FluentQuery.Csv.CsvRow.LineNumber.get -> long
+FluentQuery.Csv.CsvRow.RecordNumber.get -> long
+FluentQuery.Csv.CsvRow.this[int index].get -> string?
+FluentQuery.Csv.CsvRow.this[string! column].get -> string?
+FluentQuery.Csv.CsvRow.TryGetValue(string! key, out string? value) -> bool
+FluentQuery.Csv.CsvRow.Values.get -> System.Collections.Generic.IEnumerable<string?>!
+FluentQuery.Csv.CsvSource
+FluentQuery.Csv.CsvSource.AsRows() -> FluentQuery.Query<FluentQuery.Csv.CsvRow!>!
 override FluentQuery.Csv.CsvFormatException.SqlState.get -> string!
+static FluentQuery.Csv.CsvOptions.Default.get -> FluentQuery.Csv.CsvOptions!
+static FluentQuery.Csv.CsvOptions.PtBr.get -> FluentQuery.Csv.CsvOptions!
+static FluentQuery.Csv.CsvOptions.Rfc4180.get -> FluentQuery.Csv.CsvOptions!
+static FluentQuery.Csv.CsvQuery.FromCsv(string! csv) -> FluentQuery.Csv.CsvSource!
+static FluentQuery.Csv.CsvQuery.FromCsv(string! csv, FluentQuery.Csv.CsvOptions! options) -> FluentQuery.Csv.CsvSource!
+static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.Stream! stream) -> FluentQuery.Csv.CsvSource!
+static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.Stream! stream, FluentQuery.Csv.CsvOptions! options) -> FluentQuery.Csv.CsvSource!
+static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.TextReader! reader) -> FluentQuery.Csv.CsvSource!
+static FluentQuery.Csv.CsvQuery.FromCsv(System.IO.TextReader! reader, FluentQuery.Csv.CsvOptions! options) -> FluentQuery.Csv.CsvSource!

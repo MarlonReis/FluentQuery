@@ -4,6 +4,23 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### JSON e CSV, Fase 3: leitura de CSV
+
+Decisões no ADR 0015.
+
+#### Adicionado
+- `CsvQuery.FromCsv(string | TextReader | Stream)`, com sobrecargas que recebem `CsvOptions`.
+- Leitor RFC 4180 próprio, em streaming. Trata aspas, aspas em dobro, quebras de linha dentro de campos, CRLF, LF e CR,
+  BOM, linhas vazias e comentários.
+- `AsRows()`: cada registro como `CsvRow` (`IReadOnlyDictionary<string, string?>`, sem diferenciar maiúsculas), com
+  `Get<T>` para números, `decimal`, `bool`, enums, datas e horas, `Guid` e anuláveis.
+- `CsvOptions` com `Default`/`Rfc4180` e `PtBr` (`;` e cultura pt-BR). Opções de formato: delimitador, aspas,
+  cabeçalho, cultura, `Trim`, `EmptyAsNull` e comentários. Limites de campo, registro, colunas e registros.
+- `OnInvalidRow = Skip` com `CsvReport`: pula linhas com número errado de colunas ou aspas fora do lugar e registra
+  linha, registro e coluna.
+- `tests/FluentQuery.Csv.Tests`: unidade, erros, limites, concorrência e propriedades com FsCheck (69 testes por alvo).
+- O teste de Native AOT lê CSV.
+
 ### JSON e CSV, Fase 2: FluentQuery.Json
 
 Decisões no ADR 0014.
