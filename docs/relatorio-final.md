@@ -85,8 +85,9 @@ Todas estão no `CHANGELOG.md` com a ADR correspondente. As que mais podem afeta
 ## Como publicar a primeira versão
 
 1. Criar o repositório no GitHub e enviar a branch `main` com as tags.
-2. Em *Settings > Secrets and variables > Actions*, cadastrar `NUGET_API_KEY`. Em *Environments*, criar `nuget`
-   (opcionalmente com aprovação manual).
+2. No nuget.org, criar a política de Trusted Publishing (owner `marlonreis`, repositório `MarlonReis/FluentQuery`,
+   workflow `release.yml`). Não há secret de API key: o `release.yml` troca o token OIDC por uma chave temporária
+   com `NuGet/login`. Em *Environments*, criar `nuget` (opcionalmente com aprovação manual).
 3. Conferir que o `ci.yml` passa nos três sistemas.
 4. Criar e enviar a tag: `git tag v0.1.0 && git push origin v0.1.0`. O `release.yml` testa, empacota, publica e cria o
    GitHub Release.

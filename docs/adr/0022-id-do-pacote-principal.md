@@ -18,6 +18,10 @@ versões 1.0.0 a 1.1.0, publicadas em 2020). A publicação com esse id seria re
 - Cada pacote tem um README curto em `src/<projeto>/README.md` para a página do nuget.org; o README do repositório
   (grande, com Mermaid e links relativos) fica só no repositório.
 - `check_packages.py` espera `FluentQuery.Core` e procura `lib/net8.0/FluentQuery.dll` nele.
+- A publicação usa Trusted Publishing: o `release.yml` pede um token OIDC (`id-token: write`), troca por uma chave
+  de uso único com `NuGet/login` (usuário `marlonreis`) e envia. Não existe secret `NUGET_API_KEY`; a política no
+  nuget.org aceita só o workflow `release.yml` de `MarlonReis/FluentQuery`. Isso substitui o secret previsto no
+  ADR 0012.
 
 ## Consequências
 

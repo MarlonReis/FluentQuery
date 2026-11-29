@@ -1,5 +1,7 @@
 # Publicação no nuget.org quando uma tag vX.Y.Z é enviada (ADR 0012).
-# Exige o secret NUGET_API_KEY no repositório e o ambiente "nuget" (com aprovação manual, se desejado).
+# Trusted Publishing (OIDC): sem API key guardada. A política no nuget.org (owner marlonreis, repositório
+# MarlonReis/FluentQuery, workflow release.yml) troca o token OIDC do GitHub por uma chave de uso único, válida por
+# cerca de uma hora. O ambiente "nuget" é opcional na política; use-o para exigir aprovação manual no GitHub.
 name: release
 
 on:
@@ -8,6 +10,7 @@ on:
 
 permissions:
   contents: write        # anexa os pacotes ao GitHub Release
+  id-token: write        # token OIDC para o Trusted Publishing do nuget.org
 
 jobs:
   publish:
@@ -27,10 +30,15 @@ jobs:
       - run: dotnet test --no-build -c Release
       - run: dotnet pack --no-build -c Release -o artifacts
       - run: python3 .github/scripts/check_packages.py artifacts
+      - name: login no nuget.org (OIDC, chave temporária)
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: marlonreis
       - name: publica no nuget.org
         run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
         env:
-          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
       - name: GitHub Release
         run: gh release create "$GITHUB_REF_NAME" artifacts/* --generate-notes --verify-tag
         env:

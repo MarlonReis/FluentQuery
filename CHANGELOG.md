@@ -28,6 +28,7 @@ Decisões no ADR 0021.
 #### Alterado (pacotes)
 - O pacote principal passa a se chamar `FluentQuery.Core` (ADR 0022): o id `FluentQuery` no nuget.org pertence a
   outro pacote. Assembly, namespace e os demais pacotes não mudam.
+- `release.yml` publica com Trusted Publishing (OIDC e `NuGet/login`), sem o secret `NUGET_API_KEY`.
 - READMEs próprios para a página de cada pacote no nuget.org (`src/*/README.md`), em vez do README do repositório.
 
 ### Materialização, Fase 8: verificação e documentação
