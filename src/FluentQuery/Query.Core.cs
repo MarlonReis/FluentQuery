@@ -277,6 +277,27 @@ public sealed partial class Query<T> : IEnumerable<T>, IHasOptions
         return Combine(op, negate ? new NotPredicate<T>(predicate) : new GroupPredicate<T>(predicate));
     }
 
+    /// <summary>
+    /// Monta uma condição isolada (FILTER, WHERE de DML...) a partir de uma consulta vazia e valida que
+    /// o construtor só acrescentou condições: ORDER BY, paginação ou projeção não têm sentido ali.
+    /// </summary>
+    /// <returns>O predicado montado, ou <see langword="null"/> quando nenhuma condição foi acrescentada (sempre TRUE).</returns>
+    internal IPredicate<T>? BuildCondition(Func<Query<T>, Query<T>> build, string parameterName)
+    {
+        ArgumentNullException.ThrowIfNull(build, parameterName);
+        var empty = Empty();
+        var built = build(empty) ?? throw new ArgumentException("O construtor da condição devolveu null.", parameterName);
+
+        if (!ReferenceEquals(built._state.Source, empty._state.Source) || built._state.Orderings.Count > 0 || built._state.HasPaging)
+        {
+            throw new ArgumentException(
+                "O construtor da condição só pode usar Where, And, Or, Filter e grupos; ORDER BY, paginação e projeções não são permitidos.",
+                parameterName);
+        }
+
+        return built._state.Predicate;
+    }
+
     /// <summary>Consulta vazia com as mesmas opções, usada para montar grupos e condições.</summary>
     internal Query<T> Empty() => new([], _state.Options);
 

@@ -12,14 +12,9 @@ public class PublicApiRulesTests
 {
     private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
-    public static TheoryData<string> LibraryAssemblies => new() { "FluentQuery", "FluentQuery.Xml", "FluentQuery.Extensions.DependencyInjection" };
+    public static TheoryData<string> LibraryAssemblies => new() { "FluentQuery", "FluentQuery.Xml", "FluentQuery.InPlace", "FluentQuery.Extensions.DependencyInjection" };
 
-    private static Assembly Load(string name) => name switch
-    {
-        "FluentQuery" => Assemblies.Core,
-        "FluentQuery.Xml" => Assemblies.Xml,
-        _ => Assemblies.DependencyInjection,
-    };
+    private static Assembly Load(string name) => Assemblies.ByName(name);
 
     private static Type[] PublicTypes(Assembly assembly) => assembly.GetExportedTypes();
 

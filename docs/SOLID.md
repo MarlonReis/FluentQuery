@@ -19,8 +19,9 @@ Situação na Fase 1; a Fase 2 troca `bool` por lógica de três valores nos pre
 | Regra | Teste |
 | --- | --- |
 | O núcleo só referencia assemblies da BCL | `DependencyRulesTests.Core_ReferencesOnlyTheBaseClassLibrary` |
-| O núcleo não depende de `System.Xml`, DI, `FluentQuery.Xml` ou do pacote de DI | `DependencyRulesTests.Core_DoesNotDependOnXmlDiOrUseCases` (ArchUnitNET) |
-| Pacotes opcionais não dependem um do outro | `DependencyRulesTests.OptionalPackages_DoNotDependOnEachOther` |
+| O núcleo não depende de `System.Xml`, DI, `FluentQuery.Xml`, `FluentQuery.InPlace` ou do pacote de DI | `DependencyRulesTests.Core_DoesNotDependOnXmlDiOrUseCases` (ArchUnitNET) |
+| Pacotes opcionais (`Xml`, `InPlace`, DI) não dependem um do outro | `DependencyRulesTests.OptionalPackages_DoNotDependOnEachOther` |
+| Cada pacote opcional referencia só o núcleo entre os assemblies FluentQuery | `DependencyRulesTests.OptionalPackages_ReferenceOnlyTheCoreAmongLibraryAssemblies` |
 | Sem ciclos entre `FluentQuery.Internal.*` | `DependencyRulesTests.InternalNamespaces_AreFreeOfCycles` (ArchUnitNET) |
 | Tipos `internal` não aparecem em assinaturas públicas | `PublicApiRulesTests.InternalTypes_DoNotLeakIntoPublicSignatures` |
 | Classes públicas são `sealed` ou `static` | `PublicApiRulesTests.PublicClasses_AreSealedOrStatic` |

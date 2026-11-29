@@ -15,15 +15,11 @@ public class SolidRulesTests
     [Theory]
     [InlineData("FluentQuery")]
     [InlineData("FluentQuery.Xml")]
+    [InlineData("FluentQuery.InPlace")]
     [InlineData("FluentQuery.Extensions.DependencyInjection")]
     public void NoImplementationThrowsNotSupportedOrNotImplemented(string assemblyName)
     {
-        var assembly = assemblyName switch
-        {
-            "FluentQuery" => Assemblies.Core,
-            "FluentQuery.Xml" => Assemblies.Xml,
-            _ => Assemblies.DependencyInjection,
-        };
+        var assembly = Assemblies.ByName(assemblyName);
         var forbidden = new[] { typeof(NotSupportedException), typeof(NotImplementedException) };
 
         // Tipos gerados pelo compilador (por exemplo, <>z__ReadOnlyArray das collection expressions) ficam de fora:

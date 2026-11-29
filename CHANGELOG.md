@@ -4,6 +4,27 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Fase 4: DML funcional e pacote `FluentQuery.InPlace`
+
+Decisões no ADR 0010.
+
+#### Adicionado
+- DML funcional em `Query<T>`: `Insert`, `Update` (com e sem `WHERE`), `Delete` (com e sem `WHERE`), `Truncate`,
+  `Upsert` (`ON CONFLICT DO UPDATE`, com ou sem função de conflito), `InsertOrIgnore` (`ON CONFLICT DO NOTHING`) e
+  `Merge(...)` com `MergeBuilder` (`WhenMatchedUpdate/Delete`, `WhenNotMatchedInsert`,
+  `WhenNotMatchedBySourceUpdate/Delete`, `Execute`). A origem nunca é alterada.
+- `DmlResult<T>` (nova tabela, `Inserted`, `Updated`, `Deleted`, `AffectedCount`, `AsQuery`) e `RowChange<T>`
+  (`RETURNING OLD/NEW`).
+- `Query.Condition<T>` e `Query.Predicate<T>`: compilam a linguagem do `WHERE` em funções reaproveitáveis.
+- Novo pacote opcional `FluentQuery.InPlace`: `InsertInPlace`, `UpdateInPlace`, `DeleteInPlace`, `TruncateInPlace`,
+  `UpsertInPlace` (`UpsertCounts`) e `MergeInPlace` sobre `IList<T>`.
+- Paridade com o SQLite: 19 casos novos de `UPDATE`, `DELETE`, `INSERT` e `ON CONFLICT` (tabela e contagem).
+- Testes de arquitetura cobrem o novo assembly e verificam que cada pacote opcional referencia só o núcleo.
+
+#### Alterado
+- O construtor de condição do `FILTER` (`Aggregate(col, agg, filter)`) passa a rejeitar `ORDER BY`, paginação e
+  projeções com `ArgumentException`, em vez de ignorá-los.
+
 ### Fase 3: cobertura SQL (itens 4.1 a 4.7)
 
 Mapa completo em `docs/cobertura-sql.md`; decisões no ADR 0009.

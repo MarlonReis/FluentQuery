@@ -96,3 +96,22 @@ Modificadores: `.Filter(v => ...)` e `q.Aggregate(col, agg, w => w.Where(...))` 
 | `GENERATE_SERIES` | `Query.GenerateSeries(...)` (números e datas) |
 | `TABLESAMPLE BERNOULLI ... REPEATABLE` | `Sample(percentual, semente)` |
 | `CASE WHEN` | `Case.When(...)` |
+
+## DML (ADR 0010)
+
+A tabela é o resultado da consulta; a origem nunca muda e cada comando devolve um `DmlResult<T>` (nova tabela e
+`RETURNING`). Para alterar a própria lista, use o pacote `FluentQuery.InPlace` (sufixo `InPlace`).
+
+| SQL | FluentQuery | Paridade SQLite |
+|---|---|---|
+| `INSERT INTO t VALUES ...` | `Insert(linhas)` | sim |
+| `UPDATE t SET ... [WHERE c]` | `Update(r => r with { ... }[, w => w.Where(...)])` | sim |
+| `DELETE FROM t [WHERE c]` | `Delete([w => w.Where(...)])` | sim |
+| `TRUNCATE TABLE t` | `Truncate()` | n/a |
+| `INSERT ... ON CONFLICT (k) DO UPDATE SET ...` | `Upsert(linhas, r => r.K[, (atual, excluded) => ...])` | sim |
+| `INSERT ... ON CONFLICT (k) DO NOTHING` | `InsertOrIgnore(linhas, r => r.K)` | sim |
+| `MERGE INTO t USING s ON ... WHEN ...` | `Merge(s, t => t.K, s => s.K).When...().Execute()` | não (SQLite não tem `MERGE`) |
+| `RETURNING *`, `OLD`/`NEW` | `DmlResult.Inserted`, `Updated` (`RowChange.Old/New`), `Deleted` | n/a |
+
+Divergência documentada: duas linhas de entrada com a mesma chave em `Upsert` lançam `InvalidOperationException`
+(como no PostgreSQL); o SQLite as aplica em sequência.

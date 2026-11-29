@@ -26,20 +26,37 @@ public class DependencyRulesTests
                 .Or().ResideInNamespace("System.Xml.Serialization")
                 .Or().ResideInNamespace("Microsoft.Extensions.DependencyInjection")
                 .Or().ResideInAssembly(Assemblies.Xml)
-                .Or().ResideInAssembly(Assemblies.DependencyInjection))
+                .Or().ResideInAssembly(Assemblies.DependencyInjection)
+                .Or().ResideInAssembly(Assemblies.InPlace))
             .Because("o núcleo não pode conhecer XML, DI ou casos de uso")
             .Check(Assemblies.Architecture);
 
     [Fact]
     public void OptionalPackages_DoNotDependOnEachOther()
     {
-        Types().That().ResideInAssembly(Assemblies.Xml)
-            .Should().NotDependOnAny(Types().That().ResideInAssembly(Assemblies.DependencyInjection))
-            .Check(Assemblies.Architecture);
+        foreach (var package in Assemblies.Optional)
+        {
+            foreach (var other in Assemblies.Optional.Where(a => a != package))
+            {
+                Types().That().ResideInAssembly(package)
+                    .Should().NotDependOnAny(Types().That().ResideInAssembly(other))
+                    .Because("cada pacote opcional depende só do núcleo")
+                    .Check(Assemblies.Architecture);
+            }
+        }
+    }
 
-        Types().That().ResideInAssembly(Assemblies.DependencyInjection)
-            .Should().NotDependOnAny(Types().That().ResideInAssembly(Assemblies.Xml))
-            .Check(Assemblies.Architecture);
+    [Theory]
+    [InlineData("FluentQuery.Xml")]
+    [InlineData("FluentQuery.InPlace")]
+    [InlineData("FluentQuery.Extensions.DependencyInjection")]
+    public void OptionalPackages_ReferenceOnlyTheCoreAmongLibraryAssemblies(string assemblyName)
+    {
+        var libraries = Assemblies.ByName(assemblyName).GetReferencedAssemblies()
+            .Select(a => a.Name!)
+            .Where(name => name.StartsWith("FluentQuery", StringComparison.Ordinal))
+            .ToArray();
+        Assert.Equal(["FluentQuery"], libraries);
     }
 
     [Fact]

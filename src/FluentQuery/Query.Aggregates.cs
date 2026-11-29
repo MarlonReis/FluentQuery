@@ -4,6 +4,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Numerics;
 using FluentQuery.Internal.Aggregation;
+using FluentQuery.Internal.Predicates;
 
 namespace FluentQuery;
 
@@ -77,10 +78,10 @@ public sealed partial class Query<T>
     /// <param name="filter">Condição do <c>FILTER</c>, montada a partir de uma consulta vazia.</param>
     /// <returns>Resultado da agregação.</returns>
     /// <exception cref="ArgumentNullException">Quando algum argumento é nulo.</exception>
+    /// <exception cref="ArgumentException">Quando <paramref name="filter"/> usa algo além de condições (ORDER BY, paginação, projeção).</exception>
     public TResult Aggregate<TProp, TResult>(Expression<Func<T, TProp>> column, IAggregator<TProp, TResult> aggregator, Func<Query<T>, Query<T>> filter)
     {
-        ArgumentNullException.ThrowIfNull(filter);
-        var keep = filter(Empty()).ToPredicate();
+        var keep = PredicateCombiner.ToFunc(BuildCondition(filter, nameof(filter)));
 
         // O FILTER vale para a consulta inteira: não pode entrar na árvore do WHERE, onde a precedência
         // do AND o ligaria só ao último termo de um OR.

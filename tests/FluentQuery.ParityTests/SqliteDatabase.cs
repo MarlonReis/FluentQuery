@@ -113,6 +113,36 @@ public sealed class SqliteDatabase : IDisposable
         return value is null or DBNull ? null : Convert.ToDouble(value, CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Executa um comando DML dentro de uma transação desfeita ao final (o banco volta ao estado original)
+    /// e devolve as linhas afetadas e a tabela <c>t</c> resultante, ordenada por Id.
+    /// </summary>
+    public (int Affected, Row[] Table) Dml(string sql)
+    {
+        using var transaction = _connection.BeginTransaction();
+        using var command = _connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        var affected = command.ExecuteNonQuery();
+
+        command.CommandText = "SELECT Id, A, B, S FROM t ORDER BY Id;";
+        var table = new List<Row>();
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                table.Add(new Row(
+                    reader.GetInt32(0),
+                    reader.IsDBNull(1) ? null : reader.GetInt32(1),
+                    reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                    reader.IsDBNull(3) ? null : reader.GetString(3)));
+            }
+        }
+
+        transaction.Rollback();
+        return (affected, [.. table]);
+    }
+
     public void Dispose() => _connection.Dispose();
 
     private void Execute(string sql)
