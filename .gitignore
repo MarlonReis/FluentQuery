@@ -17,3 +17,6 @@ docs/api/.manifest
 docs/obj/
 StrykerOutput/
 BenchmarkDotNet.Artifacts/
+
+# Python (scripts de samples/tools)
+__pycache__/
