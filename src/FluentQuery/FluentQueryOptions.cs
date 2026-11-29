@@ -50,7 +50,7 @@ public sealed class FluentQueryOptions
     /// <example>
     /// <code>
     /// var opcoes = new FluentQueryOptions { Collation = StringComparer.OrdinalIgnoreCase };
-    /// var colacao = Query.From(funcionarios, opcoes).Options.Collation;   // herdado pelas consultas derivadas
+    /// var setores = Query.From(funcionarios, opcoes).Select(f =&gt; f.Departamento?.Nome).ToSet();   // "TI" e "ti" contam uma vez
     /// </code>
     /// </example>
     public StringComparer Collation

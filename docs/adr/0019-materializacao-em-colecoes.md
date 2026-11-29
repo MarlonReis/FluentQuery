@@ -106,6 +106,17 @@ Registradas aqui e implementadas nas fases seguintes:
 - A resolução de sobrecarga é testada com o Roslyn (`OverloadResolutionTests`): sobre `Query<T>` o compilador
   escolhe `ListMaterializationExtensions`; sobre outra sequência, e em `ToHashSet`/`ToDictionary`, o LINQ.
 
+### Fase 3: conjuntos
+
+- `ToSet`, `ToImmutableSet` e `ToFrozenSet` usam `EqualityFor`; `ToSortedSet` e `ToImmutableSortedSet`, `OrderFor`.
+  Com o COLLATE `OrdinalIgnoreCase`, "TI" e "ti" contam uma vez.
+- Conjuntos ordenados seguem o comparador: com os padrões, `NULL` vem primeiro (como `NullOrdering.SqlServer`). A
+  regra NULLS LAST do D7 vale para a `PriorityQueue`, que tem um parâmetro de ordenação de nulos; um conjunto
+  ordenado tem só o comparador, e mudar a posição do nulo exigiria embrulhar o comparador do usuário.
+- `ToSet` pré-aloca a capacidade e, entre valores equivalentes, guarda o primeiro na ordem da consulta.
+- Propriedades (FsCheck): `ToSet` tem os mesmos valores que `Distinct`; os conjuntos ordenados são
+  `Distinct().Order()`; congelado e imutável concordam com o `HashSet`.
+
 ## Consequências
 
 - Os assemblies Immutable, Channels, Concurrent e ObjectModel passam a ser referenciados pelo núcleo; o tamanho do

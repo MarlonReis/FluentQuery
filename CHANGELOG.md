@@ -4,6 +4,16 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 3: conjuntos
+
+Decisões no ADR 0019 (D4, D5).
+
+#### Adicionado
+- `ToSet`, `ToSortedSet`, `ToImmutableSet`, `ToImmutableSortedSet` e `ToFrozenSet`, com comparador opcional; sem
+  ele, texto usa `FluentQueryOptions.Collation`.
+- Um `NULL` é guardado uma vez, como no `DISTINCT`.
+- Testes de propriedade com FsCheck no projeto de testes do núcleo.
+
 ### Materialização, Fase 2: listas, arrays e buffers
 
 Decisões no ADR 0019 (D2, D13, D14).

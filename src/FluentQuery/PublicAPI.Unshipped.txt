@@ -344,6 +344,7 @@ FluentQuery.RowChange<T>.Old.get -> T
 FluentQuery.RowChange<T>.Old.init -> void
 FluentQuery.RowChange<T>.RowChange() -> void
 FluentQuery.RowChange<T>.RowChange(T Old, T New) -> void
+FluentQuery.SetMaterializationExtensions
 FluentQuery.SqlBool
 FluentQuery.SqlBool.Equals(FluentQuery.SqlBool other) -> bool
 FluentQuery.SqlBool.IsFalse.get -> bool
@@ -513,6 +514,11 @@ static FluentQuery.Query.WithRecursive<T>(System.Collections.Generic.IEnumerable
 static FluentQuery.Query.WithRecursiveDistinct<T>(System.Collections.Generic.IEnumerable<T>! anchor, System.Func<FluentQuery.Query<T>!, System.Collections.Generic.IEnumerable<T>!>! step, System.Collections.Generic.IEqualityComparer<T>? comparer = null, int maxRecursion = 1000, FluentQuery.FluentQueryOptions? options = null) -> FluentQuery.Query<T>!
 static FluentQuery.QueryExtensions.AsQuery<T>(this System.Collections.Generic.IEnumerable<T>! source, FluentQuery.FluentQueryOptions? options = null) -> FluentQuery.Query<T>!
 static FluentQuery.QueryFlattenExtensions.Flatten<T>(this System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<T>?>! source) -> FluentQuery.Query<T>!
+static FluentQuery.SetMaterializationExtensions.ToFrozenSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Frozen.FrozenSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToImmutableSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Immutable.ImmutableHashSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToImmutableSortedSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IComparer<T>? comparer = null) -> System.Collections.Immutable.ImmutableSortedSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Generic.HashSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToSortedSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IComparer<T>? comparer = null) -> System.Collections.Generic.SortedSet<T>!
 static FluentQuery.SqlBool.And(FluentQuery.SqlBool left, FluentQuery.SqlBool right) -> FluentQuery.SqlBool
 static FluentQuery.SqlBool.BitwiseAnd(FluentQuery.SqlBool left, FluentQuery.SqlBool right) -> FluentQuery.SqlBool
 static FluentQuery.SqlBool.BitwiseOr(FluentQuery.SqlBool left, FluentQuery.SqlBool right) -> FluentQuery.SqlBool
