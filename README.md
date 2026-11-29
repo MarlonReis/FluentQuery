@@ -17,7 +17,7 @@ var resultado = funcionarios.AsQuery()
 ## Instalação
 
 ```bash
-dotnet add package FluentQuery                                   # núcleo, já com os analisadores FQ0001–FQ0003
+dotnet add package FluentQuery                                   # núcleo, já com os analisadores FQ0001–FQ0004
 dotnet add package FluentQuery.InPlace                           # opcional: DML que altera a própria lista
 dotnet add package FluentQuery.Xml                               # opcional: consultas sobre documentos XML
 dotnet add package FluentQuery.Json                              # opcional: FROM sobre JSON e JSON Lines
@@ -38,7 +38,8 @@ Alvos: .NET 8, 9 e 10. Compatível com trimming e Native AOT ([detalhes](docs/ao
 - **Documentada no IntelliSense.** Todo tipo e método público tem descrição em português, o SQL equivalente e um
   exemplo que é compilado e executado nos testes.
 - **Analisadores incluídos.** Avisos para predicados C# que ignoram `NULL` (FQ0001), `EqualTo(null)` (FQ0002) e
-  resultados descartados (FQ0003), com correção automática.
+  resultados descartados (FQ0003), e uma sugestão (FQ0004) para trocar `new HashSet<T>(q)` ou
+  `q.ToList().ToDictionary(...)` por `ToSet()` e `ToMap(...)`, com correção automática.
 
 ## Exemplos rápidos
 
@@ -105,7 +106,7 @@ dotnet test
 | `FluentQuery.ParityTests` | Mesmo resultado que o SQLite para cada recurso, inclusive sobre CSV carregado e `json_each` |
 | `FluentQuery.ArchitectureTests` | Regras SOLID e de dependência |
 | `FluentQuery.DocTests` | Todos os exemplos dos XML docs e dos blocos `csharp` em Markdown compilam e rodam |
-| `FluentQuery.Analyzers.Tests` | Diagnósticos e correções FQ0001–FQ0003 |
+| `FluentQuery.Analyzers.Tests` | Diagnósticos e correções FQ0001–FQ0004 e resolução de sobrecargas |
 | `FluentQuery.AotSmoke` | Binário Native AOT que exercita a API (no CI) |
 
 Benchmarks contra LINQ, System.Text.Json e CsvHelper: `dotnet run -c Release -f net8.0 --project benchmarks/FluentQuery.Benchmarks -- --budget`.

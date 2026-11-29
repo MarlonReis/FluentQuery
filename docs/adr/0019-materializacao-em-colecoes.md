@@ -168,6 +168,22 @@ Registradas aqui e implementadas nas fases seguintes:
 - Testes: preguiça e uma execução por enumeração, cancelamento, contrapressão (com capacidade 2, no máximo 3 linhas
   produzidas antes da leitura), erro, cancelamento do produtor e 4 consumidores lendo cada linha uma vez.
 
+### Fase 7: analisador FQ0004
+
+- Padrões: `new HashSet<T>(q[, comparador])`, `q.ToHashSet([comparador])`, `q.ToDictionary(...)` e as mesmas chamadas
+  depois de um `ToList()`/`ToArray()` sobre a consulta. Fora de `Query<T>` (uma `List<T>` comum, uma variável
+  intermediária) nada é sinalizado: a sugestão só vale quando o FluentQuery tem o método direto.
+- Severidade Info (D11): o código original está correto; a troca economiza a cópia intermediária, usa a contagem da
+  consulta e o `FluentQueryOptions.Collation`. A mensagem e a descrição dizem que a chave duplicada passa a ser
+  `DuplicateKeyException` e a nula, `NullKeyException`, em vez de `ArgumentException`.
+- A correção reordena argumentos nomeados (`elementSelector:` antes de `keySelector:`) pela posição do parâmetro e
+  acrescenta `DuplicateKeyPolicy.Throw` quando há comparador, porque o `ToMap` não tem a sobrecarga
+  `(chave, comparador)` (RS0026) e `Throw` é o comportamento do `ToDictionary`. Acrescenta `using FluentQuery;`
+  quando falta.
+- Analisador e correção em classes novas (`MaterializationAnalyzer`, `MaterializationCodeFixProvider`): os
+  analisadores FQ0001 a FQ0003 não mudam.
+- `ToDictionary()` sobre pares chave/valor, sem seletor, não é sinalizado: o `ToMap` sempre pede o seletor.
+
 ## Consequências
 
 - Os assemblies Immutable, Channels, Concurrent e ObjectModel passam a ser referenciados pelo núcleo; o tamanho do

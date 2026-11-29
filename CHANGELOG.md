@@ -4,6 +4,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Materialização, Fase 7: analisador FQ0004
+
+Decisão no ADR 0019 (D11).
+
+#### Adicionado
+- FQ0004 (Info): `new HashSet<T>(q)`, `q.ToHashSet()`, `q.ToDictionary(...)` e as mesmas chamadas depois de
+  `ToList()`/`ToArray()` sobre uma consulta. A correção troca por `q.ToSet(...)` ou `q.ToMap(...)`.
+
 ### Materialização, Fase 6: assíncrono
 
 Decisões no ADR 0019 (D8, D9).

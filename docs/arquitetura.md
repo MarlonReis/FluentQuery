@@ -9,7 +9,7 @@ dependência os testes garantem e onde cada decisão está registrada. O funcion
 ```text
                         ┌──────────────────────────────┐
                         │ FluentQuery (núcleo, só BCL) │  Query<T>, predicados, agregações, janelas, DML,
-                        │ + FluentQuery.Analyzers      │  FluentQueryException, analisadores FQ0001–FQ0003
+                        │ + FluentQuery.Analyzers      │  FluentQueryException, analisadores FQ0001–FQ0004
                         └──────────────▲───────────────┘
         ┌──────────────┬───────────────┼───────────────┬──────────────────┬──────────────────────────┐
 FluentQuery.InPlace  FluentQuery.Xml  FluentQuery.Json  FluentQuery.Csv  FluentQuery.Extensions.DependencyInjection
