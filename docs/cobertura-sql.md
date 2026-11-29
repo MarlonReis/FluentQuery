@@ -116,6 +116,19 @@ Divergência documentada: o `.import` do SQLite carrega tudo como texto e deixa 
 FluentQuery converte cada campo no tipo de destino com a cultura de `CsvOptions` e rejeita o que não converte
 (`CsvFormatException`, SQLSTATE 22P04).
 
+## Materialização (ADR 0019)
+
+| SQL | FluentQuery | Paridade SQLite |
+|---|---|---|
+| `SELECT DISTINCT` | `ToSet()`, `ToSortedSet()`, `ToFrozenSet()` (um `NULL` só) | sim |
+| `INSERT` com `UNIQUE` | `ToMap(k)` lança `DuplicateKeyException` (23505) | sim |
+| `INSERT OR IGNORE` | `ToMap(k, DuplicateKeyPolicy.KeepFirst)` | sim |
+| `INSERT OR REPLACE` | `ToMap(k, DuplicateKeyPolicy.KeepLast)` | sim |
+| `NOT NULL` na chave | `NullKeyException` (23502) | sim |
+| `GROUP BY` (com o grupo `NULL`) | `ToLookup(k)`; `GroupBy(...).ToLookup()` | sim |
+| `COLLATE` | `FluentQueryOptions.Collation` ou o comparador de cada método | n/a |
+| `ORDER BY ... NULLS LAST` + `LIMIT 1` repetido | `ToPriorityQueue(p[, NullOrdering])` | n/a |
+
 ## DML (ADR 0010)
 
 A tabela é o resultado da consulta; a origem nunca muda e cada comando devolve um `DmlResult<T>` (nova tabela e

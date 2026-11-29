@@ -69,13 +69,17 @@ internal static partial class ExampleCompiler
         => d.Location.SourceTree is { } tree ? tree.GetText().Lines[d.Location.GetLineSpan().StartLinePosition.Line].ToString().Trim() : "";
 
     private static SyntaxTree Parse(string code, string path)
-        => CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest), path, Encoding.UTF8);
+        => CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: TargetSymbols()), path, Encoding.UTF8);
+
+    // Os mesmos símbolos que o SDK define para o alvo em execução: um exemplo com #if NET9_0_OR_GREATER roda no net9+.
+    private static string[] TargetSymbols()
+        => [.. Enumerable.Range(8, Math.Max(0, Environment.Version.Major - 7)).Select(v => $"NET{v}_0_OR_GREATER")];
 
     /// <summary>Diretivas <c>using</c> no início do exemplo sobem para o topo do arquivo; o resto vira o corpo do método.</summary>
     private static string Wrap(string name, string code)
     {
         var lines = code.Split('\n');
-        var usings = lines.TakeWhile(l => l.StartsWith("using ", StringComparison.Ordinal) || l.Trim().Length == 0).ToArray();
+        var usings = lines.TakeWhile(l => UsingDirective().IsMatch(l) || l.Trim().Length == 0).ToArray();   // "using var x = ..." fica no corpo
 
         // Declarações de tipo (a partir da primeira linha "public ... class/record/struct" sem indentação) ficam fora do método.
         var rest = lines.Skip(usings.Length).ToArray();
@@ -99,6 +103,9 @@ internal static partial class ExampleCompiler
         return text.ToString();
     }
 
+    [GeneratedRegex(@"^using (static )?[A-Za-z0-9_.]+( = [A-Za-z0-9_.<>, ]+)?;\s*$")]
+    private static partial Regex UsingDirective();
+
     [GeneratedRegex(@"^(public|internal) (sealed |static |abstract |readonly )*(partial )?(class|record|struct|interface) ")]
     private static partial Regex TypeDeclaration();
 
@@ -106,7 +113,7 @@ internal static partial class ExampleCompiler
     {
         var trusted = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         var library = DocSources.LibraryAssemblies.Select(n => Path.Combine(AppContext.BaseDirectory, n + ".dll"));
-        var extra = new[] { "Microsoft.Extensions.DependencyInjection.dll", "Microsoft.Extensions.DependencyInjection.Abstractions.dll" }
+        var extra = new[] { "Microsoft.Extensions.DependencyInjection.dll", "Microsoft.Extensions.DependencyInjection.Abstractions.dll", "FluentQuery.Docs.Samples.dll" }
             .Select(n => Path.Combine(AppContext.BaseDirectory, n));
 
         return trusted.Where(p => Path.GetFileName(p).StartsWith("System", StringComparison.Ordinal) || Path.GetFileName(p) is "netstandard.dll" or "mscorlib.dll")

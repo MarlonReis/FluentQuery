@@ -98,6 +98,47 @@ Confere("CSV por reflexão (DAM)", CsvQuery.FromCsv("loja,valor,canal\nCentro,10
 var mapaCsv = CsvMap.For<VendaCsv>(m => m.Column("loja", v => v.Loja).Reads(r => new VendaCsv(r["loja"]!, 0m, Canal.Loja)));
 Confere("CSV com CsvMap", CsvQuery.FromCsv("loja\nSul\n").As(mapaCsv).Single().Loja, "Sul");
 
+// Materialização em coleções (ADR 0019): genéricos sobre tipos de valor e de referência, congeladas, imutáveis,
+// concorrentes, fila de prioridade com NULL por último, erro de chave duplicada e canal.
+Confere("ToSet", q.Select(p => p.Departamento?.Nome).ToSet().Count, 3);
+Confere("ToFrozenSet", q.Select(p => p.Id).ToFrozenSet().Contains(4), true);
+Confere("ToImmutableSortedSet", string.Join(",", q.Select(p => p.Idade ?? 0).ToImmutableSortedSet()), "0,25,30,41");
+Confere("ToMap", q.ToMap(p => p.Id, p => p.Nome)[3], "Carla");
+Confere("ToFrozenMap", q.ToFrozenMap(p => p.Nome, StringComparer.OrdinalIgnoreCase, DuplicateKeyPolicy.Throw)["DAVI"].Id, 4);
+Confere("ToSortedMap KeepLast", q.ToSortedMap(p => p.Departamento?.Nome ?? "-", DuplicateKeyPolicy.KeepLast)["TI"].Nome, "Davi");
+Confere("ToLookup com NULL", q.ToLookup(p => p.Departamento?.Nome)[null].Count(), 1);
+Confere("ToMultiMap", q.ToMultiMap(p => p.Departamento?.Nome ?? "-")["TI"].Count, 2);
+var duplicada = "";
+try
+{
+    _ = q.ToMap(p => p.Departamento?.Nome ?? "-");
+}
+catch (DuplicateKeyException e)
+{
+    duplicada = $"{e.SqlState}:{e.KeyText}:{e.RowNumber}";
+}
+
+Confere("DuplicateKeyException", duplicada, "23505:TI:4");
+var prioridade = q.ToPriorityQueue(p => p.Idade);
+Confere("ToPriorityQueue NULLS LAST", string.Join(",", Enumerable.Range(0, 4).Select(_ => prioridade.Dequeue().Nome)), "Davi,Ana,Carla,Bruno");
+Confere("ToStack", q.OrderBy(p => p.Id).ToStack().Peek().Id, 4);
+Confere("ToImmutableArray", q.Select(p => p.Id).ToImmutableArray().Sum(), 10);
+Confere("ToConcurrentMap", q.ToConcurrentMap(p => p.Id).ContainsKey(2), true);
+var canal = q.Select(p => p.Id).ToChannel(capacity: 1);
+var lidosDoCanal = 0;
+while (canal.WaitToReadAsync().AsTask().GetAwaiter().GetResult())
+{
+    while (canal.TryRead(out var id))
+    {
+        lidosDoCanal += id;
+    }
+}
+
+Confere("ToChannel", lidosDoCanal, 10);
+var assincrono = q.ToAsyncEnumerable().GetAsyncEnumerator();
+Confere("ToAsyncEnumerable", assincrono.MoveNextAsync().AsTask().GetAwaiter().GetResult() && assincrono.Current.Id == 1, true);
+assincrono.DisposeAsync().AsTask().GetAwaiter().GetResult();
+
 if (falhas.Count > 0)
 {
     foreach (var falha in falhas)

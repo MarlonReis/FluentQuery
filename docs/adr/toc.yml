@@ -34,3 +34,11 @@
   href: 0017-escrita-de-csv.md
 - name: "ADR 0018: integração de JSON e CSV (paridade, benchmarks e mutação)"
   href: 0018-integracao-json-e-csv.md
+- name: "ADR 0019: materialização em coleções do .NET"
+  href: 0019-materializacao-em-colecoes.md
+- name: "ADR 0020: materialização (AOT, desempenho, mutação e documentação)"
+  href: 0020-materializacao-verificacao.md
+- name: "ADR 0021: os exemplos do README vêm de um projeto de samples testado"
+  href: 0021-exemplos-do-readme.md
+- name: "ADR 0022: o pacote principal se chama FluentQuery.Core"
+  href: 0022-id-do-pacote-principal.md

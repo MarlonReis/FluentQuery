@@ -4,6 +4,128 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versioname
 
 ## [Não lançado]
 
+### Documentação: README do zero com exemplos eSocial testados
+
+Decisões no ADR 0021.
+
+#### Adicionado
+- README novo, em 12 seções: visão geral, instalação, início rápido, conceitos, referência de cada recurso (SQL
+  equivalente, assinatura, exemplo, resultado e observações), fontes XML/JSON/CSV, materialização, erros,
+  desempenho e segurança, extensibilidade, receitas eSocial, FAQ, limitações conhecidas, migração e contribuição.
+  Sete diagramas Mermaid (pacotes, pipeline, classes do núcleo, eventos, leitura até a materialização, escolha da
+  coleção e exceções).
+- Projeto `samples/FluentQuery.Docs.Samples` (net8/9/10): modelos C# completos dos eventos S-1010, S-1200 e S-1210 do
+  leiaute S-1.3 gerados dos XSDs, massa fictícia em XML, JSON, NDJSON e CSV, e 111 exemplos cujo código e resultado
+  são os do README.
+- `ReadmeTests`: cada bloco do README é igual ao trecho do sample e cada tabela é o resultado calculado.
+- Scripts `preencher_readme.py`, `tabela_modelos.py`, `verificar_links.py`, `cobertura_api.py` e
+  `validar_mermaid.mjs`, e configuração do markdownlint (`.markdownlint-cli2.jsonc`).
+
+#### Alterado
+- `FluentQuery.DocTests` compila os blocos do README contra o assembly de samples, e `using var` no início de um
+  exemplo não é mais tratado como diretiva `using`.
+
+#### Alterado (pacotes)
+- O pacote principal passa a se chamar `FluentQuery.Core` (ADR 0022): o id `FluentQuery` no nuget.org pertence a
+  outro pacote. Assembly, namespace e os demais pacotes não mudam.
+- `release.yml` publica com Trusted Publishing (OIDC e `NuGet/login`), sem o secret `NUGET_API_KEY`.
+- READMEs próprios para a página de cada pacote no nuget.org (`src/*/README.md`), em vez do README do repositório.
+
+### Materialização, Fase 8: verificação e documentação
+
+Decisões no ADR 0020.
+
+#### Adicionado
+- Seção de coleções no `FluentQuery.AotSmoke` (Native AOT publicado com `-warnaserror` e executado).
+- Benchmarks `ToSet`, `ToMap` e `ToFrozenMap` contra a BCL, com orçamento em `budget.json` (razões medidas: 1,00,
+  1,05 e 0,99).
+- Cookbook "Escolhendo a coleção certa", `docs/estudo/06-materializacao.md`, seção de materialização em
+  `cobertura-sql.md`, `arquitetura.md` e README.
+- Testes de `KeyText`, `NullAwareComparer` e do `Dispose` em `ToAsyncEnumerable`, apontados pelo Stryker (81,25% na
+  materialização).
+
+#### Alterado
+- `ToSet` não pré-aloca pela contagem de linhas (gastava 56 vezes mais memória com poucos valores distintos).
+- Os mapas usam o `TryAdd` do `Dictionary` direto (uma busca em vez de duas): `ToMap` de 1,22 para 1,05 vez o
+  `ToDictionary`.
+
+#### Corrigido
+- Três testes não compilavam com o SDK 8 (expressão de coleção com alvo `ReadOnlyCollection`).
+
+### Materialização, Fase 7: analisador FQ0004
+
+Decisão no ADR 0019 (D11).
+
+#### Adicionado
+- FQ0004 (Info): `new HashSet<T>(q)`, `q.ToHashSet()`, `q.ToDictionary(...)` e as mesmas chamadas depois de
+  `ToList()`/`ToArray()` sobre uma consulta. A correção troca por `q.ToSet(...)` ou `q.ToMap(...)`.
+
+### Materialização, Fase 6: assíncrono
+
+Decisões no ADR 0019 (D8, D9).
+
+#### Adicionado
+- `ToAsyncEnumerable(CancellationToken)`: a consulta como `IAsyncEnumerable<T>`, executada uma vez por enumeração.
+  No net10, sobre `Query<T>`, vence o `ToAsyncEnumerable` da BCL.
+- `ToChannel(capacity, CancellationToken)`: `ChannelReader<T>` limitado (padrão 1024, `FullMode.Wait`), com o produtor
+  iniciado na chamada; erros e cancelamento completam o leitor.
+
+### Materialização, Fase 5: filas, pilhas e coleções concorrentes
+
+Decisões no ADR 0019 (D5, D7).
+
+#### Adicionado
+- `ToQueue`, `ToStack`, `ToImmutableQueue`, `ToImmutableStack`, `ToConcurrentQueue`, `ToConcurrentStack` e
+  `ToConcurrentBag`.
+- `ToPriorityQueue` com seletor de prioridade, comparador opcional e `NullOrdering` (padrão: `NULL` por último).
+- Testes de concorrência para as coleções concorrentes e para a materialização simultânea da mesma consulta.
+
+### Materialização, Fase 4: mapas e multimapas
+
+Decisões no ADR 0019 (D3, D4, D10, D12).
+
+#### Adicionado
+- `ToMap`, `ToSortedMap`, `ToSortedList`, `ToImmutableMap`, `ToFrozenMap`, `ToReadOnlyMap`, `ToConcurrentMap` e
+  `ToOrderedMap` (net9+), com seletor de chave e de valor, comparador e `DuplicateKeyPolicy`.
+- `ToLookup` (aceita a chave `NULL` como grupo) e `ToMultiMap` (`Dictionary<TKey, IReadOnlyList<TValue>>`).
+- `GroupedQuery.ToMap`, `ToMultiMap` e `ToLookup`.
+- Paridade com o SQLite para `UNIQUE`, `INSERT OR IGNORE`/`OR REPLACE`, `NOT NULL`, `GROUP BY` e `DISTINCT`.
+- Doc-tests com os símbolos de pré-processador do alvo (`NET9_0_OR_GREATER`).
+
+### Materialização, Fase 3: conjuntos
+
+Decisões no ADR 0019 (D4, D5).
+
+#### Adicionado
+- `ToSet`, `ToSortedSet`, `ToImmutableSet`, `ToImmutableSortedSet` e `ToFrozenSet`, com comparador opcional; sem
+  ele, texto usa `FluentQueryOptions.Collation`.
+- Um `NULL` é guardado uma vez, como no `DISTINCT`.
+- Testes de propriedade com FsCheck no projeto de testes do núcleo.
+
+### Materialização, Fase 2: listas, arrays e buffers
+
+Decisões no ADR 0019 (D2, D13, D14).
+
+#### Adicionado
+- `ToArray`, `ToList`, `ToLinkedList`, `ToImmutableArray`, `ToImmutableList`, `ToReadOnlyList` e
+  `ToObservableCollection` sobre `Query<T>`, na ordem da consulta e com capacidade pré-alocada quando a contagem é
+  conhecida.
+- `ToBitArray` (só `Query<bool>`), `ToArraySegment` (sem a cópia final) e `CopyTo(Span<T>)`.
+- Testes de resolução de sobrecarga com o Roslyn: sobre `Query<T>` vence o FluentQuery; nas outras sequências, o LINQ.
+
+### Materialização, Fase 1: base
+
+Decisões no ADR 0019.
+
+#### Adicionado
+- `Query<T>.To(ICollectionMaterializer<T, TCollection>)`: executa a consulta uma vez e entrega as linhas a um
+  materializador. É o ponto de extensão para coleções novas.
+- `MaterializationContext` com a contagem conhecida sem enumerar (`CountHint`) e o COLLATE (`EqualityFor`, `OrderFor`).
+- `FluentQueryOptions.Collation` (padrão `StringComparer.Ordinal`), usado pela materialização.
+- `DuplicateKeyPolicy` (`Throw`, `KeepFirst`, `KeepLast`), `DuplicateKeyException` (SQLSTATE 23505, com `KeyText`
+  seguro e `RowNumber`) e `NullKeyException` (23502).
+- Teste de arquitetura: o núcleo só referencia assemblies do framework compartilhado.
+
 ### JSON e CSV, Fase 6: integração
 
 Decisões no ADR 0018.

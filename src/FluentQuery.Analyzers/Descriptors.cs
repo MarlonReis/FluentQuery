@@ -33,4 +33,13 @@ internal static class Descriptors
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Os métodos do FluentQuery são puros. Atribua o resultado; para alterar a própria lista, use o pacote FluentQuery.InPlace.");
+
+    public static readonly DiagnosticDescriptor IndirectMaterialization = new(
+        DiagnosticIds.IndirectMaterialization,
+        "Materialização indireta de uma consulta",
+        "Use '{0}': materializa a consulta direto, com a capacidade pré-alocada e o COLLATE de FluentQueryOptions",
+        Category,
+        DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: "new HashSet<T>(query), query.ToHashSet(), query.ToDictionary(...) e as mesmas chamadas depois de ToList()/ToArray() passam pelo LINQ: uma cópia intermediária, sem a contagem da consulta e sem FluentQueryOptions.Collation. ToSet e ToMap fazem o mesmo trabalho em uma passada; chave duplicada vira DuplicateKeyException (SQLSTATE 23505), e chave nula, NullKeyException.");
 }

@@ -9,7 +9,7 @@ dependência os testes garantem e onde cada decisão está registrada. O funcion
 ```text
                         ┌──────────────────────────────┐
                         │ FluentQuery (núcleo, só BCL) │  Query<T>, predicados, agregações, janelas, DML,
-                        │ + FluentQuery.Analyzers      │  FluentQueryException, analisadores FQ0001–FQ0003
+                        │ + FluentQuery.Analyzers      │  FluentQueryException, analisadores FQ0001–FQ0004
                         └──────────────▲───────────────┘
         ┌──────────────┬───────────────┼───────────────┬──────────────────┬──────────────────────────┐
 FluentQuery.InPlace  FluentQuery.Xml  FluentQuery.Json  FluentQuery.Csv  FluentQuery.Extensions.DependencyInjection
@@ -19,7 +19,7 @@ FluentQuery.InPlace  FluentQuery.Xml  FluentQuery.Json  FluentQuery.Csv  FluentQ
 
 | Pacote | Entrada | Depende de | ADR |
 | --- | --- | --- | --- |
-| `FluentQuery` | `IEnumerable<T>` | BCL | 0001, 0005 a 0011 |
+| `FluentQuery` | `IEnumerable<T>` | BCL | 0001, 0005 a 0011, 0019, 0020 |
 | `FluentQuery.InPlace` | `IList<T>` | núcleo | 0010 |
 | `FluentQuery.Xml` | XML | núcleo, `System.Xml` | 0002 |
 | `FluentQuery.Json` | JSON, JSON Lines (`string`, UTF-8, `Stream`) | núcleo, `System.Text.Json` | 0013, 0014 |
@@ -50,11 +50,21 @@ Regras comuns aos pacotes de formato:
 - **AOT.** Há sempre um caminho sem reflexão: `JsonTypeInfo<T>`, `JsonItemParser<T>`, `IJsonDeserializable<T>`,
   `CsvMap<T>`, `ICsvRecord<T>` e `As<T>()` do CSV, que é anotado para o trimmer ([aot.md](aot.md)).
 
+## Materialização
+
+A saída de uma consulta segue o mesmo desenho da entrada: um ponto só, `Query<T>.To(ICollectionMaterializer)`, e
+uma extensão de nome amigável por coleção (`ToSet`, `ToMap`, `ToPriorityQueue`, `ToChannel`...). As regras de chave
+(`DuplicateKeyPolicy`, `NullKeyException`) e o COLLATE vivem uma vez em `Internal/Materialization/`. As coleções
+imutáveis, congeladas, concorrentes e os canais são do framework compartilhado no net8+, então o núcleo continua só
+com a BCL (`Core_ReferencesOnlyAssembliesOfTheSharedFramework`). Detalhes no
+[estudo 06](estudo/06-materializacao.md) e nas ADRs [0019](adr/0019-materializacao-em-colecoes.md) e
+[0020](adr/0020-materializacao-verificacao.md).
+
 ## Regras de dependência (testes de arquitetura)
 
 `tests/FluentQuery.ArchitectureTests` falha o build quando uma regra é quebrada:
 
-- o núcleo referencia só a BCL, sem `System.Xml*`, `System.Text.Json*` nem os pacotes opcionais
+- o núcleo referencia só assemblies do framework compartilhado, sem `System.Xml*`, `System.Text.Json*` nem os pacotes opcionais
   (`Core_DoesNotDependOnDataFormatsDiOrUseCases`, `Core_DoesNotReferenceDataFormatAssemblies`);
 - nenhum tipo do núcleo tem JSON ou CSV no nome (`Core_DoesNotMentionCsvOrJsonInTypeNames`);
 - os pacotes opcionais dependem só do núcleo e não uns dos outros; o CSV, só do núcleo e da BCL
@@ -72,7 +82,7 @@ Regras comuns aos pacotes de formato:
 | Doc-tests: cada `<example>` e cada bloco `csharp` compila e roda | `tests/FluentQuery.DocTests` |
 | Cobertura mínima de 95% de linhas e 90% de ramos por pacote | `coverage_gate.py` |
 | Native AOT publicado e executado em Linux, Windows e macOS | `tests/FluentQuery.AotSmoke` |
-| Orçamento de desempenho contra LINQ, System.Text.Json e CsvHelper | `benchmarks/`, `budget.json` |
+| Orçamento de desempenho contra LINQ, a BCL (coleções), System.Text.Json e CsvHelper | `benchmarks/`, `budget.json` |
 | Mutação (Stryker) com meta de 80% no núcleo, no JSON e no CSV | `mutation.yml` |
 | API pública congelada (`PublicAPI.*.txt`) e Package Validation | `check_packages.py` |
 

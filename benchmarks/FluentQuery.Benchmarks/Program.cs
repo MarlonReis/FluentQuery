@@ -42,13 +42,15 @@ var pares = new (string Nome, int Base, int FluentQuery)[]
 };
 var formatos = new Formatos { N = 10_000 };
 formatos.Setup();
-foreach (var (nome, linhaDeBase, fluent) in pares.Concat(formatos.Pares()).Where(p => p.Base != p.FluentQuery))
+var colecoes = new Colecoes { N = 10_000 };
+colecoes.Setup();
+foreach (var (nome, linhaDeBase, fluent) in pares.Concat(formatos.Pares()).Concat(colecoes.Pares()).Where(p => p.Base != p.FluentQuery))
 {
     Console.Error.WriteLine($"{nome}: linha de base = {linhaDeBase}, FluentQuery = {fluent}");
     return 2;
 }
 
-var summaries = BenchmarkRunner.Run([typeof(Consultas), typeof(Formatos)], config);
+var summaries = BenchmarkRunner.Run([typeof(Consultas), typeof(Formatos), typeof(Colecoes)], config);
 return Orcamento.Verificar(summaries, Path.Combine(AppContext.BaseDirectory, "budget.json"));
 
 /// <summary>Compara a razão FluentQuery/linha de base de cada categoria com o orçamento em <c>budget.json</c>.</summary>

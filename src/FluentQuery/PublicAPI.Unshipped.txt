@@ -1,12 +1,17 @@
 #nullable enable
+const FluentQuery.AsyncMaterializationExtensions.DefaultChannelCapacity = 1024 -> int
 const FluentQuery.CardinalityViolationException.Code = "21000" -> string!
+const FluentQuery.DuplicateKeyException.Code = "23505" -> string!
 const FluentQuery.InvalidPatternException.InvalidEscapeSequence = "22025" -> string!
 const FluentQuery.InvalidPatternException.InvalidRegularExpression = "2201B" -> string!
+const FluentQuery.NullKeyException.Code = "23502" -> string!
 const FluentQuery.Query.DefaultMaxRecursion = 1000 -> int
 const FluentQuery.RecursionLimitExceededException.Code = "54001" -> string!
 FluentQuery.AggregatorExtensions
 FluentQuery.Aggregators
+FluentQuery.AsyncMaterializationExtensions
 FluentQuery.BoolConditionExtensions
+FluentQuery.BufferMaterializationExtensions
 FluentQuery.CachingExpressionCompiler
 FluentQuery.CachingExpressionCompiler.CachingExpressionCompiler(FluentQuery.IExpressionCompiler! inner) -> void
 FluentQuery.CachingExpressionCompiler.CompileColumn<T, TProp>(System.Linq.Expressions.Expression<System.Func<T, TProp>!>! column) -> System.Func<T, FluentQuery.Maybe<TProp>>!
@@ -56,11 +61,23 @@ FluentQuery.DmlResult<T>.Deleted.get -> System.Collections.Generic.IReadOnlyList
 FluentQuery.DmlResult<T>.Inserted.get -> System.Collections.Generic.IReadOnlyList<T>!
 FluentQuery.DmlResult<T>.Rows.get -> System.Collections.Generic.IReadOnlyList<T>!
 FluentQuery.DmlResult<T>.Updated.get -> System.Collections.Generic.IReadOnlyList<FluentQuery.RowChange<T>>!
+FluentQuery.DuplicateKeyException
+FluentQuery.DuplicateKeyException.DuplicateKeyException() -> void
+FluentQuery.DuplicateKeyException.DuplicateKeyException(string! message) -> void
+FluentQuery.DuplicateKeyException.DuplicateKeyException(string! message, System.Exception! innerException) -> void
+FluentQuery.DuplicateKeyException.KeyText.get -> string?
+FluentQuery.DuplicateKeyException.RowNumber.get -> long?
+FluentQuery.DuplicateKeyPolicy
+FluentQuery.DuplicateKeyPolicy.KeepFirst = 1 -> FluentQuery.DuplicateKeyPolicy
+FluentQuery.DuplicateKeyPolicy.KeepLast = 2 -> FluentQuery.DuplicateKeyPolicy
+FluentQuery.DuplicateKeyPolicy.Throw = 0 -> FluentQuery.DuplicateKeyPolicy
 FluentQuery.FluentQueryException
 FluentQuery.FluentQueryException.FluentQueryException() -> void
 FluentQuery.FluentQueryException.FluentQueryException(string! message) -> void
 FluentQuery.FluentQueryException.FluentQueryException(string! message, System.Exception! innerException) -> void
 FluentQuery.FluentQueryOptions
+FluentQuery.FluentQueryOptions.Collation.get -> System.StringComparer!
+FluentQuery.FluentQueryOptions.Collation.init -> void
 FluentQuery.FluentQueryOptions.ExpressionCompiler.get -> FluentQuery.IExpressionCompiler!
 FluentQuery.FluentQueryOptions.ExpressionCompiler.init -> void
 FluentQuery.FluentQueryOptions.FluentQueryOptions() -> void
@@ -92,6 +109,7 @@ FluentQuery.Functions.DatePart.Quarter = 1 -> FluentQuery.Functions.DatePart
 FluentQuery.Functions.DatePart.Second = 6 -> FluentQuery.Functions.DatePart
 FluentQuery.Functions.DatePart.Year = 0 -> FluentQuery.Functions.DatePart
 FluentQuery.Functions.SqlFunctions
+FluentQuery.GroupedMaterializationExtensions
 FluentQuery.GroupedQuery<TKey, T>
 FluentQuery.GroupedQuery<TKey, T>.Count() -> int
 FluentQuery.GroupedQuery<TKey, T>.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Linq.IGrouping<TKey, T>!>!
@@ -124,6 +142,8 @@ FluentQuery.IAccumulator<TValue, TResult>.Add(TValue value) -> void
 FluentQuery.IAccumulator<TValue, TResult>.Result.get -> TResult
 FluentQuery.IAggregator<TValue, TResult>
 FluentQuery.IAggregator<TValue, TResult>.CreateAccumulator() -> FluentQuery.IAccumulator<TValue, TResult>!
+FluentQuery.ICollectionMaterializer<T, TCollection>
+FluentQuery.ICollectionMaterializer<T, TCollection>.Materialize(System.Collections.Generic.IEnumerable<T>! rows, FluentQuery.MaterializationContext context) -> TCollection
 FluentQuery.IColumnAccessor<T, TProp>
 FluentQuery.IColumnAccessor<T, TProp>.Get(T row) -> FluentQuery.Maybe<TProp>
 FluentQuery.IColumnAccessor<T, TProp>.Name.get -> string!
@@ -146,6 +166,17 @@ FluentQuery.IValueOperator<TProp>.Describe() -> string!
 FluentQuery.IValueOperator<TProp>.Test(TProp value) -> bool
 FluentQuery.IWindowFunction<T, TResult>
 FluentQuery.IWindowFunction<T, TResult>.Compute(FluentQuery.WindowPartition<T>! partition) -> System.Collections.Generic.IReadOnlyList<TResult>!
+FluentQuery.ListMaterializationExtensions
+FluentQuery.MapMaterializationExtensions
+FluentQuery.MaterializationContext
+FluentQuery.MaterializationContext.Collation.get -> System.StringComparer!
+FluentQuery.MaterializationContext.Collation.init -> void
+FluentQuery.MaterializationContext.CountHint.get -> int?
+FluentQuery.MaterializationContext.CountHint.init -> void
+FluentQuery.MaterializationContext.EqualityFor<TKey>(System.Collections.Generic.IEqualityComparer<TKey>? comparer) -> System.Collections.Generic.IEqualityComparer<TKey>!
+FluentQuery.MaterializationContext.MaterializationContext() -> void
+FluentQuery.MaterializationContext.MaterializationContext(int? CountHint, System.StringComparer! Collation) -> void
+FluentQuery.MaterializationContext.OrderFor<TKey>(System.Collections.Generic.IComparer<TKey>? comparer) -> System.Collections.Generic.IComparer<TKey>!
 FluentQuery.Maybe<T>
 FluentQuery.Maybe<T>.Equals(FluentQuery.Maybe<T> other) -> bool
 FluentQuery.Maybe<T>.GetValueOrDefault() -> T?
@@ -171,6 +202,12 @@ FluentQuery.MergeBuilder<T, TSource, TKey>.WhenNotMatchedBySourceUpdate(System.F
 FluentQuery.MergeBuilder<T, TSource, TKey>.WhenNotMatchedBySourceUpdate(System.Func<T, T>! update) -> FluentQuery.MergeBuilder<T, TSource, TKey>!
 FluentQuery.MergeBuilder<T, TSource, TKey>.WhenNotMatchedInsert(System.Func<TSource, bool>! condition, System.Func<TSource, T>! insert) -> FluentQuery.MergeBuilder<T, TSource, TKey>!
 FluentQuery.MergeBuilder<T, TSource, TKey>.WhenNotMatchedInsert(System.Func<TSource, T>! insert) -> FluentQuery.MergeBuilder<T, TSource, TKey>!
+FluentQuery.MultiMapMaterializationExtensions
+FluentQuery.NullKeyException
+FluentQuery.NullKeyException.NullKeyException() -> void
+FluentQuery.NullKeyException.NullKeyException(string! message) -> void
+FluentQuery.NullKeyException.NullKeyException(string! message, System.Exception! innerException) -> void
+FluentQuery.NullKeyException.RowNumber.get -> long?
 FluentQuery.NullOrdering
 FluentQuery.NullOrdering.Default = 0 -> FluentQuery.NullOrdering
 FluentQuery.NullOrdering.First = 1 -> FluentQuery.NullOrdering
@@ -271,6 +308,7 @@ FluentQuery.Query<T>.TakeWhile(System.Func<T, bool>! predicate) -> FluentQuery.Q
 FluentQuery.Query<T>.TakeWithTies(int count) -> FluentQuery.Query<T>!
 FluentQuery.Query<T>.ThenBy<TKey>(System.Linq.Expressions.Expression<System.Func<T, TKey>!>! column, FluentQuery.NullOrdering nulls = FluentQuery.NullOrdering.Default, System.Collections.Generic.IComparer<TKey>? comparer = null) -> FluentQuery.Query<T>!
 FluentQuery.Query<T>.ThenByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<T, TKey>!>! column, FluentQuery.NullOrdering nulls = FluentQuery.NullOrdering.Default, System.Collections.Generic.IComparer<TKey>? comparer = null) -> FluentQuery.Query<T>!
+FluentQuery.Query<T>.To<TCollection>(FluentQuery.ICollectionMaterializer<T, TCollection>! materializer) -> TCollection
 FluentQuery.Query<T>.Truncate() -> FluentQuery.DmlResult<T>!
 FluentQuery.Query<T>.Union(System.Collections.Generic.IEnumerable<T>! other, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> FluentQuery.Query<T>!
 FluentQuery.Query<T>.UnionAll(System.Collections.Generic.IEnumerable<T>! other) -> FluentQuery.Query<T>!
@@ -299,6 +337,7 @@ FluentQuery.QueryFactory
 FluentQuery.QueryFactory.From<T>(System.Collections.Generic.IEnumerable<T>! source) -> FluentQuery.Query<T>!
 FluentQuery.QueryFactory.QueryFactory(FluentQuery.FluentQueryOptions! options) -> void
 FluentQuery.QueryFlattenExtensions
+FluentQuery.QueueMaterializationExtensions
 FluentQuery.RecursionLimitExceededException
 FluentQuery.RecursionLimitExceededException.RecursionLimitExceededException() -> void
 FluentQuery.RecursionLimitExceededException.RecursionLimitExceededException(string! message) -> void
@@ -311,6 +350,7 @@ FluentQuery.RowChange<T>.Old.get -> T
 FluentQuery.RowChange<T>.Old.init -> void
 FluentQuery.RowChange<T>.RowChange() -> void
 FluentQuery.RowChange<T>.RowChange(T Old, T New) -> void
+FluentQuery.SetMaterializationExtensions
 FluentQuery.SqlBool
 FluentQuery.SqlBool.Equals(FluentQuery.SqlBool other) -> bool
 FluentQuery.SqlBool.IsFalse.get -> bool
@@ -346,6 +386,7 @@ FluentQuery.WindowSpec<T, TOrder>.OrderBy.get -> System.Linq.Expressions.Express
 FluentQuery.WindowSpec<T, TOrder>.PartitionBy.get -> System.Func<T, object?>?
 FluentQuery.WindowSpec<T, TOrder>.WindowSpec(System.Linq.Expressions.Expression<System.Func<T, TOrder>!>! orderBy, System.Func<T, object?>? partitionBy = null, bool descending = false, FluentQuery.NullOrdering nulls = FluentQuery.NullOrdering.Default) -> void
 override FluentQuery.DmlResult<T>.ToString() -> string!
+override FluentQuery.DuplicateKeyException.SqlState.get -> string?
 override FluentQuery.FrameBound.Equals(object? obj) -> bool
 override FluentQuery.FrameBound.GetHashCode() -> int
 override FluentQuery.FrameBound.ToString() -> string!
@@ -353,6 +394,7 @@ override FluentQuery.Maybe<T>.Equals(object? obj) -> bool
 override FluentQuery.Maybe<T>.GetHashCode() -> int
 override FluentQuery.Maybe<T>.ToString() -> string!
 override FluentQuery.MergeBuilder<T, TSource, TKey>.ToString() -> string!
+override FluentQuery.NullKeyException.SqlState.get -> string?
 override FluentQuery.Query<T>.ToString() -> string!
 override FluentQuery.SqlBool.Equals(object? obj) -> bool
 override FluentQuery.SqlBool.GetHashCode() -> int
@@ -387,10 +429,15 @@ static FluentQuery.Aggregators.Sum<TNumber>() -> FluentQuery.IAggregator<TNumber
 static FluentQuery.Aggregators.SumOrZero<TNumber>() -> FluentQuery.IAggregator<TNumber, TNumber>!
 static FluentQuery.Aggregators.VariancePopulation<TNumber>() -> FluentQuery.IAggregator<TNumber, double?>!
 static FluentQuery.Aggregators.VarianceSample<TNumber>() -> FluentQuery.IAggregator<TNumber, double?>!
+static FluentQuery.AsyncMaterializationExtensions.ToAsyncEnumerable<T>(this FluentQuery.Query<T>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<T>!
+static FluentQuery.AsyncMaterializationExtensions.ToChannel<T>(this FluentQuery.Query<T>! query, int capacity = 1024, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Channels.ChannelReader<T>!
 static FluentQuery.BoolConditionExtensions.IsFalse<T>(this FluentQuery.ICondition<T, bool>! condition) -> FluentQuery.Query<T>!
 static FluentQuery.BoolConditionExtensions.IsFalse<T>(this FluentQuery.ICondition<T, bool?>! condition) -> FluentQuery.Query<T>!
 static FluentQuery.BoolConditionExtensions.IsTrue<T>(this FluentQuery.ICondition<T, bool>! condition) -> FluentQuery.Query<T>!
 static FluentQuery.BoolConditionExtensions.IsTrue<T>(this FluentQuery.ICondition<T, bool?>! condition) -> FluentQuery.Query<T>!
+static FluentQuery.BufferMaterializationExtensions.CopyTo<T>(this FluentQuery.Query<T>! query, System.Span<T> destination) -> int
+static FluentQuery.BufferMaterializationExtensions.ToArraySegment<T>(this FluentQuery.Query<T>! query) -> System.ArraySegment<T>
+static FluentQuery.BufferMaterializationExtensions.ToBitArray(this FluentQuery.Query<bool>! query) -> System.Collections.BitArray!
 static FluentQuery.CachingExpressionCompiler.Shared.get -> FluentQuery.CachingExpressionCompiler!
 static FluentQuery.Case.Of<T, TResult>() -> FluentQuery.CaseExpression<T, TResult>!
 static FluentQuery.DateConditionExtensions.InMonth<T>(this FluentQuery.ICondition<T, System.DateTime>! condition, int year, int month) -> FluentQuery.Query<T>!
@@ -448,6 +495,58 @@ static FluentQuery.Functions.SqlFunctions.Substring(string? value, int start, in
 static FluentQuery.Functions.SqlFunctions.Trim(string? value) -> string?
 static FluentQuery.Functions.SqlFunctions.Trim(string? value, string? characters) -> string?
 static FluentQuery.Functions.SqlFunctions.Upper(string? value) -> string?
+static FluentQuery.GroupedMaterializationExtensions.ToLookup<TKey, T>(this FluentQuery.GroupedQuery<TKey, T>! grouped) -> System.Linq.ILookup<TKey, T>!
+static FluentQuery.GroupedMaterializationExtensions.ToMap<TKey, T, TValue>(this FluentQuery.GroupedQuery<TKey, T>! grouped, System.Func<System.Linq.IGrouping<TKey, T>!, TValue>! valueSelector) -> System.Collections.Generic.Dictionary<TKey, TValue>!
+static FluentQuery.GroupedMaterializationExtensions.ToMultiMap<TKey, T>(this FluentQuery.GroupedQuery<TKey, T>! grouped) -> System.Collections.Generic.Dictionary<TKey, System.Collections.Generic.IReadOnlyList<T>!>!
+static FluentQuery.ListMaterializationExtensions.ToArray<T>(this FluentQuery.Query<T>! query) -> T[]!
+static FluentQuery.ListMaterializationExtensions.ToImmutableArray<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableArray<T>
+static FluentQuery.ListMaterializationExtensions.ToImmutableList<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableList<T>!
+static FluentQuery.ListMaterializationExtensions.ToLinkedList<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.LinkedList<T>!
+static FluentQuery.ListMaterializationExtensions.ToList<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.List<T>!
+static FluentQuery.ListMaterializationExtensions.ToObservableCollection<T>(this FluentQuery.Query<T>! query) -> System.Collections.ObjectModel.ObservableCollection<T>!
+static FluentQuery.ListMaterializationExtensions.ToReadOnlyList<T>(this FluentQuery.Query<T>! query) -> System.Collections.ObjectModel.ReadOnlyCollection<T>!
+static FluentQuery.MapMaterializationExtensions.ToConcurrentMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.Concurrent.ConcurrentDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToConcurrentMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Concurrent.ConcurrentDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToConcurrentMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Concurrent.ConcurrentDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToConcurrentMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.Concurrent.ConcurrentDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToConcurrentMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Concurrent.ConcurrentDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToConcurrentMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Concurrent.ConcurrentDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToFrozenMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.Frozen.FrozenDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToFrozenMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Frozen.FrozenDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToFrozenMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Frozen.FrozenDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToFrozenMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.Frozen.FrozenDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToFrozenMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Frozen.FrozenDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToFrozenMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Frozen.FrozenDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToImmutableMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.Immutable.ImmutableDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToImmutableMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Immutable.ImmutableDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToImmutableMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Immutable.ImmutableDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToImmutableMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.Immutable.ImmutableDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToImmutableMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Immutable.ImmutableDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToImmutableMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Immutable.ImmutableDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.Generic.Dictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.Dictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.Dictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.Generic.Dictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.Dictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.Dictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToReadOnlyMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.ObjectModel.ReadOnlyDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToReadOnlyMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.ObjectModel.ReadOnlyDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToReadOnlyMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.ObjectModel.ReadOnlyDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToReadOnlyMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.ObjectModel.ReadOnlyDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToReadOnlyMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.ObjectModel.ReadOnlyDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToReadOnlyMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.ObjectModel.ReadOnlyDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToSortedList<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.Generic.SortedList<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToSortedList<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedList<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToSortedList<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedList<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToSortedList<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.Generic.SortedList<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToSortedList<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedList<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToSortedList<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedList<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToSortedMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.Generic.SortedDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToSortedMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToSortedMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedDictionary<TKey, TValue>!
+static FluentQuery.MapMaterializationExtensions.ToSortedMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.Generic.SortedDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToSortedMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedDictionary<TKey, T>!
+static FluentQuery.MapMaterializationExtensions.ToSortedMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IComparer<TKey>? comparer, FluentQuery.DuplicateKeyPolicy duplicates) -> System.Collections.Generic.SortedDictionary<TKey, T>!
 static FluentQuery.Maybe<T>.None.get -> FluentQuery.Maybe<T>
 static FluentQuery.Maybe<T>.Null.get -> FluentQuery.Maybe<T>
 static FluentQuery.Maybe<T>.operator !=(FluentQuery.Maybe<T> left, FluentQuery.Maybe<T> right) -> bool
@@ -455,6 +554,14 @@ static FluentQuery.Maybe<T>.operator ==(FluentQuery.Maybe<T> left, FluentQuery.M
 static FluentQuery.Maybe<T>.Some(T value) -> FluentQuery.Maybe<T>
 static FluentQuery.MaybeExtensions.OrNull<T>(this FluentQuery.Maybe<T> maybe) -> T?
 static FluentQuery.MaybeExtensions.ToNullable<T>(this FluentQuery.Maybe<T> maybe) -> T?
+static FluentQuery.MultiMapMaterializationExtensions.ToLookup<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Linq.ILookup<TKey, TValue>!
+static FluentQuery.MultiMapMaterializationExtensions.ToLookup<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer) -> System.Linq.ILookup<TKey, TValue>!
+static FluentQuery.MultiMapMaterializationExtensions.ToLookup<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Linq.ILookup<TKey, T>!
+static FluentQuery.MultiMapMaterializationExtensions.ToLookup<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer) -> System.Linq.ILookup<TKey, T>!
+static FluentQuery.MultiMapMaterializationExtensions.ToMultiMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector) -> System.Collections.Generic.Dictionary<TKey, System.Collections.Generic.IReadOnlyList<TValue>!>!
+static FluentQuery.MultiMapMaterializationExtensions.ToMultiMap<T, TKey, TValue>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Func<T, TValue>! valueSelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer) -> System.Collections.Generic.Dictionary<TKey, System.Collections.Generic.IReadOnlyList<TValue>!>!
+static FluentQuery.MultiMapMaterializationExtensions.ToMultiMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector) -> System.Collections.Generic.Dictionary<TKey, System.Collections.Generic.IReadOnlyList<T>!>!
+static FluentQuery.MultiMapMaterializationExtensions.ToMultiMap<T, TKey>(this FluentQuery.Query<T>! query, System.Func<T, TKey>! keySelector, System.Collections.Generic.IEqualityComparer<TKey>? comparer) -> System.Collections.Generic.Dictionary<TKey, System.Collections.Generic.IReadOnlyList<T>!>!
 static FluentQuery.NullSafeExpressionCompiler.Instance.get -> FluentQuery.NullSafeExpressionCompiler!
 static FluentQuery.Query.Coalesce<T, TProp>(T item, params System.Linq.Expressions.Expression<System.Func<T, TProp>!>![]! columns) -> FluentQuery.Maybe<TProp>
 static FluentQuery.Query.Condition<T>(System.Func<FluentQuery.Query<T>!, FluentQuery.Query<T>!>! build, FluentQuery.FluentQueryOptions? options = null) -> System.Func<T, FluentQuery.SqlBool>!
@@ -468,6 +575,21 @@ static FluentQuery.Query.WithRecursive<T>(System.Collections.Generic.IEnumerable
 static FluentQuery.Query.WithRecursiveDistinct<T>(System.Collections.Generic.IEnumerable<T>! anchor, System.Func<FluentQuery.Query<T>!, System.Collections.Generic.IEnumerable<T>!>! step, System.Collections.Generic.IEqualityComparer<T>? comparer = null, int maxRecursion = 1000, FluentQuery.FluentQueryOptions? options = null) -> FluentQuery.Query<T>!
 static FluentQuery.QueryExtensions.AsQuery<T>(this System.Collections.Generic.IEnumerable<T>! source, FluentQuery.FluentQueryOptions? options = null) -> FluentQuery.Query<T>!
 static FluentQuery.QueryFlattenExtensions.Flatten<T>(this System.Collections.Generic.IEnumerable<System.Collections.Generic.IEnumerable<T>?>! source) -> FluentQuery.Query<T>!
+static FluentQuery.QueueMaterializationExtensions.ToConcurrentBag<T>(this FluentQuery.Query<T>! query) -> System.Collections.Concurrent.ConcurrentBag<T>!
+static FluentQuery.QueueMaterializationExtensions.ToConcurrentQueue<T>(this FluentQuery.Query<T>! query) -> System.Collections.Concurrent.ConcurrentQueue<T>!
+static FluentQuery.QueueMaterializationExtensions.ToConcurrentStack<T>(this FluentQuery.Query<T>! query) -> System.Collections.Concurrent.ConcurrentStack<T>!
+static FluentQuery.QueueMaterializationExtensions.ToImmutableQueue<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableQueue<T>!
+static FluentQuery.QueueMaterializationExtensions.ToImmutableStack<T>(this FluentQuery.Query<T>! query) -> System.Collections.Immutable.ImmutableStack<T>!
+static FluentQuery.QueueMaterializationExtensions.ToPriorityQueue<T, TPriority>(this FluentQuery.Query<T>! query, System.Func<T, TPriority>! prioritySelector) -> System.Collections.Generic.PriorityQueue<T, TPriority>!
+static FluentQuery.QueueMaterializationExtensions.ToPriorityQueue<T, TPriority>(this FluentQuery.Query<T>! query, System.Func<T, TPriority>! prioritySelector, FluentQuery.NullOrdering nulls) -> System.Collections.Generic.PriorityQueue<T, TPriority>!
+static FluentQuery.QueueMaterializationExtensions.ToPriorityQueue<T, TPriority>(this FluentQuery.Query<T>! query, System.Func<T, TPriority>! prioritySelector, System.Collections.Generic.IComparer<TPriority>? comparer, FluentQuery.NullOrdering nulls) -> System.Collections.Generic.PriorityQueue<T, TPriority>!
+static FluentQuery.QueueMaterializationExtensions.ToQueue<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.Queue<T>!
+static FluentQuery.QueueMaterializationExtensions.ToStack<T>(this FluentQuery.Query<T>! query) -> System.Collections.Generic.Stack<T>!
+static FluentQuery.SetMaterializationExtensions.ToFrozenSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Frozen.FrozenSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToImmutableSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Immutable.ImmutableHashSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToImmutableSortedSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IComparer<T>? comparer = null) -> System.Collections.Immutable.ImmutableSortedSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IEqualityComparer<T>? comparer = null) -> System.Collections.Generic.HashSet<T>!
+static FluentQuery.SetMaterializationExtensions.ToSortedSet<T>(this FluentQuery.Query<T>! query, System.Collections.Generic.IComparer<T>? comparer = null) -> System.Collections.Generic.SortedSet<T>!
 static FluentQuery.SqlBool.And(FluentQuery.SqlBool left, FluentQuery.SqlBool right) -> FluentQuery.SqlBool
 static FluentQuery.SqlBool.BitwiseAnd(FluentQuery.SqlBool left, FluentQuery.SqlBool right) -> FluentQuery.SqlBool
 static FluentQuery.SqlBool.BitwiseOr(FluentQuery.SqlBool left, FluentQuery.SqlBool right) -> FluentQuery.SqlBool

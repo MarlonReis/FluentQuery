@@ -26,6 +26,8 @@
       href: estudo/04-frames-de-janela.md
     - name: DML funcional
       href: estudo/05-dml.md
+    - name: Materialização
+      href: estudo/06-materializacao.md
 - name: Relatório final
   href: relatorio-final.md
 - name: SOLID

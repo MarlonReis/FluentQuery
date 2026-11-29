@@ -1,6 +1,7 @@
 # FluentQuery
 
-![NuGet: não publicado](https://img.shields.io/badge/NuGet-n%C3%A3o%20publicado-lightgrey.svg)
+[![NuGet](https://img.shields.io/nuget/v/FluentQuery.Core.svg?label=NuGet)](https://www.nuget.org/packages/FluentQuery.Core)
+[![CI](https://github.com/MarlonReis/FluentQuery/actions/workflows/ci.yml/badge.svg)](https://github.com/MarlonReis/FluentQuery/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 ![.NET 8 | 9 | 10](https://img.shields.io/badge/.NET-8%20%7C%209%20%7C%2010-512bd4.svg)
 ![Native AOT](https://img.shields.io/badge/Native%20AOT-compat%C3%ADvel-success.svg)
@@ -136,18 +137,18 @@ Os pacotes ainda não foram publicados no nuget.org. Até lá, compile a partir 
 projetos de que precisar:
 
 ```bash
-git clone <url-do-repositório> FluentQuery
+git clone https://github.com/MarlonReis/FluentQuery.git
 dotnet add seu-projeto.csproj reference FluentQuery/src/FluentQuery/FluentQuery.csproj
 dotnet add seu-projeto.csproj reference FluentQuery/src/FluentQuery.Csv/FluentQuery.Csv.csproj   # e os demais
 ```
 
-Atenção: o id `FluentQuery` no nuget.org pertence hoje a outro pacote, sem relação com este (consultas ao Azure
-Table Storage, de 2020). Não rode `dotnet add package FluentQuery` esperando esta biblioteca; o id do pacote
-principal pode mudar antes da publicação (veja [Limitações conhecidas](#limitações-conhecidas)). Os ids dos
-pacotes complementares estão livres. Depois da publicação, a instalação será por pacote:
+O pacote principal se chama **`FluentQuery.Core`**; o assembly e o namespace continuam `FluentQuery`. O id
+`FluentQuery` no nuget.org pertence a outro pacote, sem relação com este (consultas ao Azure Table Storage, de
+2020): não rode `dotnet add package FluentQuery` esperando esta biblioteca. Depois da publicação, a instalação será
+por pacote:
 
 ```bash
-dotnet add package FluentQuery                                   # núcleo, com os analisadores FQ0001–FQ0004
+dotnet add package FluentQuery.Core                              # núcleo, com os analisadores FQ0001–FQ0004
 dotnet add package FluentQuery.Xml                               # FROM sobre documentos XML
 dotnet add package FluentQuery.Json                              # FROM sobre JSON e JSON Lines
 dotnet add package FluentQuery.Csv                               # FROM sobre CSV e ToCsv
@@ -157,7 +158,7 @@ dotnet add package FluentQuery.Extensions.DependencyInjection    # services.AddF
 
 | Pacote | Para quê | Depende de |
 | --- | --- | --- |
-| `FluentQuery` | `Query<T>`, condições, agregações, janelas, DML funcional, materialização, analisadores | só a BCL |
+| `FluentQuery.Core` | `Query<T>`, condições, agregações, janelas, DML funcional, materialização, analisadores | só a BCL |
 | `FluentQuery.Xml` | Ler um documento XML (XmlSerializer ou desserializador próprio) | núcleo |
 | `FluentQuery.Json` | Ler JSON em streaming: array, item, caminho `$.a.b`, NDJSON, limites | núcleo, System.Text.Json |
 | `FluentQuery.Csv` | Ler e gravar CSV RFC 4180 e pt-BR, com relatório de linhas inválidas | núcleo |
@@ -5230,8 +5231,8 @@ Tudo o que está abaixo é comportamento atual, verificado no código e nos test
 | Limitação | Detalhe | Alternativa |
 | --- | --- | --- |
 | Pacotes ainda não publicados | a versão 0.1.0 não está no nuget.org | referenciar os projetos de `src/` (veja [Instalação](#instalação)) |
-| Id `FluentQuery` ocupado no nuget.org | o id pertence a outro pacote (Azure Table Storage, versões 1.0.0 a 1.1.0, de 2020); a publicação com esse id será recusada. `FluentQuery.Xml`, `.Json`, `.Csv`, `.InPlace`, `.Analyzers` e `.Extensions.DependencyInjection` estão livres | escolher outro id para o pacote principal antes de publicar |
-| Badges de build e de cobertura | dependem do repositório público no GitHub, que ainda não existe; por isso não estão no topo | rodar `dotnet test --collect:"XPlat Code Coverage"` localmente |
+| Id do pacote principal diferente do assembly | o id `FluentQuery` no nuget.org pertence a outro pacote (Azure Table Storage, de 2020); por isso o núcleo é publicado como `FluentQuery.Core`, com assembly e namespace `FluentQuery` | instalar `FluentQuery.Core` |
+| Badge de cobertura | o CI coleta a cobertura, mas ela não é publicada num serviço externo; por isso não há badge | rodar `dotnet test --collect:"XPlat Code Coverage"` localmente |
 | XML sem streaming | `XmlQuery.FromXml` recebe a `string` do documento e lê tudo na memória | dividir o lote em documentos antes |
 | XML e JSON por reflexão | `XmlSource.As<T>()` e `JsonSource.As<T>()` têm `[RequiresUnreferencedCode]` e `[RequiresDynamicCode]` | `As(Func<string, T>)`, `As(JsonTypeInfo<T>)`, `AsDeserializable<T>()` |
 | Junções por nome de coluna | `InnerJoinUsing`, `LeftJoinUsing` e `NaturalJoin` usam reflexão (`[RequiresUnreferencedCode]`) | `InnerJoin` com seletores |

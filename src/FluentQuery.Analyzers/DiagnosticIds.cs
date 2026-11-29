@@ -11,4 +11,7 @@ public static class DiagnosticIds
 
     /// <summary>FQ0003: resultado de consulta ou de DML funcional descartado (a origem não muda).</summary>
     public const string DiscardedResult = "FQ0003";
+
+    /// <summary>FQ0004: materialização por um caminho indireto (<c>new HashSet&lt;T&gt;(query)</c>, <c>query.ToList().ToDictionary(...)</c>): use <c>ToSet</c> ou <c>ToMap</c>.</summary>
+    public const string IndirectMaterialization = "FQ0004";
 }

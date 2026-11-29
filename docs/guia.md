@@ -9,7 +9,7 @@ compilados.
 ## 1. Instalação
 
 ```bash
-dotnet add package FluentQuery
+dotnet add package FluentQuery.Core                                     # núcleo (assembly e namespace FluentQuery)
 dotnet add package FluentQuery.InPlace                                  # opcional: DML que altera a própria lista
 dotnet add package FluentQuery.Xml                                      # opcional: consultas sobre documentos XML
 dotnet add package FluentQuery.Json                                     # opcional: FROM sobre JSON e JSON Lines
@@ -17,7 +17,7 @@ dotnet add package FluentQuery.Csv                                      # opcion
 dotnet add package FluentQuery.Extensions.DependencyInjection           # opcional: AddFluentQuery()
 ```
 
-O pacote principal não tem dependências além da BCL e já traz os analisadores FQ0001 a FQ0003 (seção 12).
+O pacote principal não tem dependências além da BCL e já traz os analisadores FQ0001 a FQ0004 (seção 12).
 
 ## 2. A primeira consulta
 
@@ -208,6 +208,7 @@ var nota = XmlQuery.FromXml(notaXml).As<Nota>().FromItem().Single();
 | FQ0001 | `Where(f => f.Idade > 18)` passa uma expressão booleana como coluna e falta o operador | troca por `Filter(...)` |
 | FQ0002 | `EqualTo(null)` nunca seleciona linhas (`= NULL` é `UNKNOWN`) | troca por `IsNull()` / `IsNotNull()` |
 | FQ0003 | o resultado de uma consulta ou de um DML funcional é descartado | (nenhuma: atribua o resultado) |
+| FQ0004 (Info) | `new HashSet<T>(q)`, `q.ToHashSet()` ou `q.ToList().ToDictionary(...)` materializam pelo LINQ | troca por `q.ToSet()` / `q.ToMap(...)` |
 
 Os métodos públicos são marcados com `[Pure]`, então o CA1806 do .NET e as IDEs também apontam resultados ignorados.
 
